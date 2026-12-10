@@ -8,7 +8,7 @@
 // N'utilisez JAMAIS la clé "service_role" ici.
 // ============================================================
 window.CAVE_CONFIG = {
-  supabaseUrl: "https://wwdtusyvtjeggwsdlbyf.supabase.co/rest/v1/",
+  supabaseUrl: "https://wwdtusyvtjeggwsdlbyf.supabase.co",
   supabaseAnonKey: "sb_publishable_l2EaBHz_wM5uP5sujr4WIQ_GIrmAi8E",
   nomCave: "Cave Les Papa"
 };
