@@ -27,4 +27,55 @@
 .carte.no-out .out{display:none}
 .carte .foot{margin-top:44px;padding-top:14px;border-top:1px solid var(--c-rule);text-align:center;font-size:11px;color:var(--c-soft);letter-spacing:.04em}
 .carte .emptycarte{text-align:center;color:var(--c-soft);margin-top:40px}
-@media (max-width:520px){.carte .cols{grid-template-columns:minmax(0,1fr) 3.2em 3.2em 3.4em;column-gap:.4em}.carte{font-size:13px}.carte .csec .colhead{font-size:8px;letter-spacing:0;white-space:normal}}
+@media (max-width:520px){.carte .colhead span[data-court]{font-size:0}.carte .colhead span[data-court]::before{content:attr(data-court);font-size:8px}.carte .cols{grid-template-columns:minmax(0,1fr) 3.2em 3.2em 3.4em;column-gap:.4em}.carte{font-size:13px}.carte .csec .colhead{font-size:8px;letter-spacing:0;white-space:normal}}
+
+/* ---------- V3 : coups de cœur, fiche détaillée ---------- */
+.carte .wl .nm .t.more{all:unset;flex:0 1 auto;min-width:0;cursor:pointer;border-radius:2px}
+.carte .wl .nm .t.more:hover b,.carte .wl .nm .t.more:hover .cu{color:var(--c-acc)}
+.carte .wl .nm .t.more:focus-visible{outline:1px solid var(--c-acc);outline-offset:3px}
+.carte .plus{display:inline-block;margin-left:.4em;font-size:.82em;color:var(--c-acc);opacity:.7;transform:translateY(-.05em)}
+.carte .cdc{display:inline-block;margin-left:.6em;font-size:8.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--c-acc);border:1px solid color-mix(in srgb,var(--c-acc) 45%,transparent);border-radius:99px;padding:1px 6px 0;white-space:nowrap;vertical-align:.1em}
+.carte .cdc-block{margin:8px 0 12px;padding:26px 0 6px;border-top:1px solid var(--c-rule)}
+.carte .cdc-block h2{font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-weight:500;font-size:24px;color:var(--c-acc);text-align:center;margin:0 0 16px}
+.carte .cdc-block ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.carte .cdc-card{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:3px;height:100%;padding:14px 16px 12px;border:1px solid var(--c-rule);border-radius:3px;background:#fffaf8;transition:border-color .2s,transform .2s}
+button.cdc-card{cursor:pointer}
+button.cdc-card:hover{border-color:var(--c-acc);transform:translateY(-1px)}
+button.cdc-card:focus-visible{outline:1px solid var(--c-acc);outline-offset:2px}
+.carte .cdc-sec{font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--c-acc)}
+.carte .cdc-nm{font-size:15px;line-height:1.25}
+.carte .cdc-nm b{font-weight:500}
+.carte .cdc-nm i{font-family:"Cormorant Garamond",Georgia,serif;font-size:1.12em}
+.carte .cdc-ap{font-size:11.5px;color:var(--c-soft)}
+.carte .cdc-txt{font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-size:15px;line-height:1.3;color:var(--c-ink);margin-top:6px}
+.carte .cdc-pr{margin-top:auto;padding-top:8px;font-size:13px;font-variant-numeric:tabular-nums}
+
+dialog.fiche{--c-ink:#2a1f23;--c-soft:#7a6a70;--c-acc:#6e1a34;--c-rule:#d9cfd2;border:0;padding:0;margin:auto;width:min(560px,100% - 24px);max-height:min(88vh,100% - 24px);border-radius:4px;background:#fffdfb;color:var(--c-ink);font-family:"Jost",system-ui,sans-serif;box-shadow:0 24px 80px rgba(20,10,15,.35)}
+dialog.fiche::backdrop{background:rgba(30,16,22,.5)}
+dialog.fiche[open]{animation:ficheIn .22s ease-out}
+dialog.fiche[open]::backdrop{animation:fondIn .22s ease-out}
+@keyframes ficheIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes fondIn{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){dialog.fiche[open],dialog.fiche[open]::backdrop{animation:none}.carte .cdc-card{transition:none}}
+.fiche .fiche-in{padding:36px clamp(22px,6vw,44px) 28px;overflow:auto;max-height:inherit;box-sizing:border-box}
+.fiche .fermer{position:absolute;top:10px;right:10px;width:40px;height:40px;border:0;background:none;font-size:22px;line-height:1;color:var(--c-soft);cursor:pointer;border-radius:50%}
+.fiche .fermer:hover{color:var(--c-acc);background:#f6eef0}
+.fiche .fermer:focus-visible{outline:1px solid var(--c-acc)}
+.fiche .f-sec{margin:0 0 10px;font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--c-acc)}
+.fiche .f-sec .cdc{font:inherit;letter-spacing:inherit;border:0;padding:0}
+.fiche h2{font-family:"Cormorant Garamond",Georgia,serif;font-weight:500;font-size:32px;line-height:1.05;margin:0 0 8px}
+.fiche h2 span{display:block;font-style:italic;font-size:.78em;color:var(--c-acc);margin-top:4px}
+.fiche .f-lieu{margin:0;font-size:13px;color:var(--c-soft)}
+.fiche .f-meta{margin:4px 0 0;font-size:12px;color:var(--c-soft);letter-spacing:.03em}
+.fiche .fb{margin-top:22px}
+.fiche .fb h3{margin:0 0 5px;font-weight:500;font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--c-acc)}
+.fiche .fb p{margin:0;font-size:15px;line-height:1.55;white-space:pre-line}
+.fiche .f-prix{display:flex;gap:28px;margin:26px 0 0;padding-top:14px;border-top:1px solid var(--c-rule)}
+.fiche .f-prix div{display:flex;flex-direction:column;gap:2px}
+.fiche .f-prix dt{font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--c-soft)}
+.fiche .f-prix dd{margin:0;font-size:20px;font-variant-numeric:tabular-nums}
+
+@media print{
+  .carte .cdc-block,.carte .plus,.carte .screen-only,dialog.fiche{display:none!important}
+  .carte .wl .nm .t.more{cursor:auto}
+}

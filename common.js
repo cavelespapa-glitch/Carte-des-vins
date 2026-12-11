@@ -1,4 +1,9 @@
-// Données partagées par la carte publique (index.html) et le back office (admin.html)
+// Code partagé par la carte publique (index.html) et le back office (admin.html)
+//
+// Deux sources de données :
+//  - le BROUILLON (tables vins et sections) : lu et modifié par le back office, réservé aux admins ;
+//  - la CARTE PUBLIÉE (table publications) : instantané figé par le bouton « Publier »,
+//    seule source de la carte clients. Il ne contient que des champs publics.
 (function () {
   const C = window.CAVE_CONFIG || {};
   const configured = !!(C.supabaseUrl && C.supabaseAnonKey && !/VOTRE/.test(C.supabaseUrl + C.supabaseAnonKey));
@@ -7,11 +12,15 @@
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const toNum = v => (v === null || v === undefined || v === '') ? null : Number(v);
   const NUMF = ['prixTable', 'droitBouchon', 'prixAchat', 'stock', 'seuil'];
+  const COULEURS = ['rouge', 'blanc', 'rosé', 'orange', 'effervescent', 'moelleux', 'sans alcool'];
+  // Champs affichés dans la fiche détaillée côté client
+  const DETAILS = ['description', 'degustation', 'accords', 'cepages', 'classification'];
 
   const state = { wines: new Map(), sections: [] };
 
-  function normWine(w) { const o = { ...w }; for (const f of NUMF) o[f] = toNum(o[f]); return o; }
+  function normWine(w) { const o = { ...w }; for (const f of NUMF) if (f in o) o[f] = toNum(o[f]); return o; }
 
+  /* ---------- Brouillon (back office) ---------- */
   async function loadAll() {
     const [v, s] = await Promise.all([
       sb.from('vins').select('*'),
@@ -23,50 +32,123 @@
     state.sections = s.data.map(x => ({ ...x }));
   }
 
-  // Écoute les changements et recharge (232 lignes : rechargement complet, simple et sûr)
   function live(onChange, onStatus) {
     let t;
     const reload = () => { clearTimeout(t); t = setTimeout(async () => { try { await loadAll(); onChange(); } catch (e) { onStatus && onStatus('error'); } }, 250); };
-    sb.channel('cave-live')
+    sb.channel('cave-brouillon')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'vins' }, reload)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'sections' }, reload)
       .subscribe(st => { onStatus && onStatus(st === 'SUBSCRIBED' ? 'live' : (st === 'CLOSED' || st === 'CHANNEL_ERROR' || st === 'TIMED_OUT') ? 'offline' : 'connecting'); if (st === 'SUBSCRIBED') reload(); });
   }
 
+  /* ---------- Carte publiée / aperçu ---------- */
+  function normCarte(d) {
+    d = d || {};
+    return { sections: d.sections || [], vins: (d.vins || []).map(normWine) };
+  }
+  async function loadPublished() {
+    const r = await sb.from('publications').select('id,donnees,publie_le').order('id', { ascending: false }).limit(1);
+    if (r.error) throw r.error;
+    const row = r.data[0];
+    return row ? { id: row.id, publieLe: row.publie_le, ...normCarte(row.donnees) } : null;
+  }
+  async function loadPreview() {
+    const r = await sb.rpc('apercu_carte');
+    if (r.error) throw r.error;
+    return normCarte(r.data);
+  }
+  function livePublished(onChange) {
+    sb.channel('cave-publication')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'publications' }, () => onChange())
+      .subscribe();
+  }
+
+  /* ---------- Calculs et mise en forme ---------- */
   const sortedIn = sec => [...state.wines.entries()].filter(([, w]) => w.section === sec).sort((a, b) => (a[1].ordre ?? 0) - (b[1].ordre ?? 0));
   const cave = w => w.prixTable != null && w.droitBouchon != null ? w.prixTable - w.droitBouchon : null;
   const priceTxt = n => n == null ? '' : (Number.isInteger(n) ? String(n) : n.toFixed(2).replace('.', ','));
+  const hasDetails = w => DETAILS.some(f => w[f] && String(w[f]).trim());
+  const titreSection = nom => String(nom || '').replace(/^Nos\s+/i, '').replace(/^./, c => c.toUpperCase());
+  const nomVin = w => [w.producteur, w.cuvee].filter(Boolean).join(' · ');
 
-  function carteHTML(opt) {
-    opt = Object.assign({ out: true, mil: true }, opt || {});
+  function wineLine(w, s, opt) {
+    const ap = [w.appellation, (w.sousSection && w.region) ? w.region : ''].filter(Boolean).join(' · ');
+    const fmt = /magnum/i.test(w.format || '') && !/magnum/i.test(s.nom) ? ' · Magnum' : '';
+    const nm = `<b>${esc(w.producteur || w.cuvee)}</b>${w.producteur && w.cuvee ? ` <span class="cu">${esc(w.cuvee)}</span>` : ''}`;
+    const cdc = w.coupDeCoeur ? `<span class="cdc" title="Coup de cœur du sommelier">Coup de cœur</span>` : '';
+    const name = opt.interactive && hasDetails(w)
+      ? `<button type="button" class="t more" data-vin="${esc(w.id)}" aria-haspopup="dialog">${nm}<span class="plus" aria-hidden="true">+</span></button>`
+      : `<span class="t">${nm}</span>`;
+    return `<div class="wl cols${w.coupDeCoeur ? ' is-cdc' : ''}"><div class="nm">${name}</div>
+      <div class="mi">${opt.mil ? esc(w.millesime || '') : ''}</div><div class="pr">${priceTxt(w.prixTable)}</div><div class="pr out">${priceTxt(cave(w))}</div>
+      ${ap || fmt || cdc ? `<div class="ap">${esc(ap)}${fmt}${cdc}</div>` : ''}</div>`;
+  }
+
+  // carte = { sections:[{id,nom,ordre,visible?}], vins:[...] }
+  function carteHTML(carte, opt) {
+    opt = Object.assign({ out: true, mil: true, interactive: false }, opt || {});
+    const secs = [...carte.sections].filter(s => s.visible !== false).sort((a, b) => (a.ordre ?? 0) - (b.ordre ?? 0));
+    const bySec = new Map();
+    for (const w of carte.vins) {
+      if (w.actif === false) continue;
+      if (!bySec.has(w.section)) bySec.set(w.section, []);
+      bySec.get(w.section).push(w);
+    }
+    for (const l of bySec.values()) l.sort((a, b) => (a.ordre ?? 0) - (b.ordre ?? 0));
+
     let h = `<div class="cv"><div class="house">${esc(C.nomCave || 'Cave')}</div><h1>Carte des vins</h1><div class="orn">❦</div></div>`;
+
+    // Coups de cœur du sommelier, en tête de carte (écran uniquement)
+    const cdc = secs.flatMap(s => (bySec.get(s.id) || []).filter(w => w.coupDeCoeur).map(w => ({ w, s })));
+    if (cdc.length) {
+      h += `<section class="cdc-block" aria-labelledby="cdcTitre"><h2 id="cdcTitre">Les coups de cœur du sommelier</h2><ul>`;
+      for (const { w, s } of cdc) {
+        const accroche = w.description || w.degustation || '';
+        h += `<li>${opt.interactive && hasDetails(w) ? `<button type="button" class="cdc-card" data-vin="${esc(w.id)}" aria-haspopup="dialog">` : '<div class="cdc-card">'}
+          <span class="cdc-sec">${esc(titreSection(s.nom))}${w.millesime && opt.mil ? ' · ' + esc(w.millesime) : ''}</span>
+          <span class="cdc-nm"><b>${esc(w.producteur || w.cuvee)}</b>${w.producteur && w.cuvee ? ` <i>${esc(w.cuvee)}</i>` : ''}</span>
+          <span class="cdc-ap">${esc(w.appellation || '')}</span>
+          ${accroche ? `<span class="cdc-txt">${esc(accroche.length > 140 ? accroche.slice(0, 137).trimEnd() + '…' : accroche)}</span>` : ''}
+          <span class="cdc-pr">${priceTxt(w.prixTable)} €</span>
+        ${opt.interactive && hasDetails(w) ? '</button>' : '</div>'}</li>`;
+      }
+      h += `</ul></section>`;
+    }
+
     let any = false;
-    for (const s of state.sections) {
-      if (s.visible === false) continue;
-      const list = sortedIn(s.id).map(([, w]) => w).filter(w => w.actif);
+    for (const s of secs) {
+      const list = bySec.get(s.id) || [];
       if (!list.length) continue; any = true;
       const groups = []; const idx = {};
       for (const w of list) { const k = w.sousSection || w.region || ''; if (!(k in idx)) { idx[k] = groups.length; groups.push({ k, items: [] }); } groups[idx[k]].items.push(w); }
-      const titre = s.nom.replace(/^Nos\s+/i, '').replace(/^./, c => c.toUpperCase());
-      h += `<section class="csec"><h2>${esc(titre)}</h2>
-        <div class="cols colhead"><span></span><span>${opt.mil ? 'Millésime' : ''}</span><span>Sur place</span><span class="out">À emporter</span></div>`;
+      h += `<section class="csec" id="sec-${esc(s.id)}"><h2>${esc(titreSection(s.nom))}</h2>
+        <div class="cols colhead"><span></span><span${opt.mil ? ' data-court="Mill."' : ''}>${opt.mil ? 'Millésime' : ''}</span><span>Sur place</span><span class="out">À emporter</span></div>`;
       for (const g of groups) {
         h += `<div class="grp">${g.k ? `<h3>${esc(g.k)}</h3>` : ''}`;
-        for (const w of g.items) {
-          const ap = [w.appellation, (w.sousSection && w.region) ? w.region : ''].filter(Boolean).join(' · ');
-          const fmt = /magnum/i.test(w.format || '') && !/magnum/i.test(s.nom) ? ' · Magnum' : '';
-          h += `<div class="wl cols"><div class="nm"><span class="t"><b>${esc(w.producteur || w.cuvee)}</b>${w.producteur && w.cuvee ? ` <span class="cu">${esc(w.cuvee)}</span>` : ''}</span></div>
-            <div class="mi">${opt.mil ? esc(w.millesime || '') : ''}</div><div class="pr">${priceTxt(w.prixTable)}</div><div class="pr out">${priceTxt(cave(w))}</div>
-            ${ap || fmt ? `<div class="ap">${esc(ap)}${fmt}</div>` : ''}</div>`;
-        }
+        for (const w of g.items) h += wineLine(w, s, opt);
         h += `</div>`;
       }
       h += `</section>`;
     }
     if (!any) h += `<p class="emptycarte">La carte est en cours de préparation.</p>`;
-    h += `<div class="foot">Prix en euros${opt.out ? ' · Le prix à emporter s’entend hors droit de bouchon' : ''}</div>`;
+    h += `<div class="foot">Prix en euros${opt.out ? ' · Le prix à emporter s’entend hors droit de bouchon' : ''}${opt.interactive && carte.vins.some(hasDetails) ? '<span class="screen-only"> · Touchez un vin marqué + pour découvrir sa fiche</span>' : ''}</div>`;
     return h;
   }
 
-  window.Cave = { C, sb, configured, state, esc, loadAll, live, sortedIn, cave, priceTxt, carteHTML, NUMF };
+  // Fiche détaillée d'un vin (fenêtre côté client)
+  function ficheHTML(w, s, opt) {
+    opt = Object.assign({ out: true, mil: true }, opt || {});
+    const lieu = [w.appellation, w.region && w.region !== w.pays ? w.region : '', w.pays].filter(Boolean).join(' · ');
+    const meta = [w.couleur ? w.couleur.charAt(0).toUpperCase() + w.couleur.slice(1) : '', w.classification, opt.mil ? w.millesime : '', w.format].filter(Boolean);
+    const bloc = (t, v) => v && String(v).trim() ? `<div class="fb"><h3>${t}</h3><p>${esc(v)}</p></div>` : '';
+    const c = cave(w);
+    return `<p class="f-sec">${esc(titreSection(s ? s.nom : ''))}${w.coupDeCoeur ? ' · <span class="cdc">Coup de cœur du sommelier</span>' : ''}</p>
+      <h2 id="ficheTitre">${esc(w.producteur || w.cuvee)}${w.producteur && w.cuvee ? `<span>${esc(w.cuvee)}</span>` : ''}</h2>
+      ${lieu ? `<p class="f-lieu">${esc(lieu)}</p>` : ''}
+      ${meta.length ? `<p class="f-meta">${meta.map(esc).join(' · ')}</p>` : ''}
+      ${bloc('Cépages', w.cepages)}${bloc('Le vin', w.description)}${bloc('À la dégustation', w.degustation)}${bloc('Accords', w.accords)}
+      <dl class="f-prix"><div><dt>Sur place</dt><dd>${priceTxt(w.prixTable)} €</dd></div>${opt.out && c != null ? `<div><dt>À emporter</dt><dd>${priceTxt(c)} €</dd></div>` : ''}</dl>`;
+  }
+
+  window.Cave = { C, sb, configured, state, esc, loadAll, live, loadPublished, loadPreview, livePublished, sortedIn, cave, priceTxt, carteHTML, ficheHTML, hasDetails, nomVin, titreSection, NUMF, COULEURS };
 })();

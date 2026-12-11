@@ -1,6 +1,18 @@
 # Carte des vins : Cave Les Papa
 
-Site autonome : carte publique en temps réel + back office sommelier.
+Site autonome : carte publique pour les clients + back office sommelier avec brouillon et publication.
+
+## Mise à jour V3 (décembre 2026) : à faire une seule fois
+
+Nouveautés : fiche vin enrichie (couleur, pays, cépages, classification, description, notes de dégustation, accords mets-vins), coups de cœur mis en avant, fiche détaillée au toucher sur la carte, brouillon + bouton **Publier**, versions publiées avec retour arrière, historique des modifications. Sécurité : le prix d'achat, le stock et les notes internes ne sont plus lisibles par le public.
+
+1. **Base de données** : Supabase › **SQL Editor** › *New query* › collez tout `supabase/migration-v3.sql` › **Run** → « Success ».
+   Vos 232 vins sont conservés ; couleur et pays sont préremplis d'après les sections et régions. La carte actuelle devient la première version publiée.
+2. **Site** : sur GitHub, dépôt `carte-des-vins` › **Add file** › **Upload files** › glissez `index.html`, `admin.html`, `common.js`, `carte.css`, `LISEZMOI.md` (gardez votre `config.js` actuel) › **Commit changes**.
+3. Patientez 1 à 2 minutes, puis rechargez la carte et le back office (sur téléphone, fermez et rouvrez l'onglet).
+
+Faites les étapes 1 et 2 à la suite : entre les deux, l'ancienne carte publique ne peut plus lire la base.
+
 
 | Fichier | Rôle |
 |---|---|
@@ -8,8 +20,9 @@ Site autonome : carte publique en temps réel + back office sommelier.
 | `admin.html` | Back office sommelier (connexion obligatoire) |
 | `config.js` | **À remplir** : adresse et clé Supabase |
 | `common.js`, `carte.css` | Code partagé (ne pas modifier) |
-| `supabase/schema.sql` | Création de la base (à exécuter une fois) |
-| `supabase/donnees.sql` | Vos 232 vins et 9 sections (à exécuter une fois) |
+| `supabase/schema.sql` | Création de la base (installation initiale) |
+| `supabase/donnees.sql` | Vos 232 vins et 9 sections (installation initiale) |
+| `supabase/migration-v3.sql` | Mise à jour V3 (à exécuter une fois, après les deux précédents) |
 
 Durée totale : environ 20 minutes. Tout est gratuit.
 
@@ -69,7 +82,12 @@ Durée totale : environ 20 minutes. Tout est gratuit.
   - Bouton **Imprimer / PDF** → choisir « Enregistrer au format PDF » (A4, une section par page).
 - **Back office** : `https://VOTRE-NOM.github.io/carte-des-vins/admin.html` → connexion avec le compte de l'étape 2.
   - Bouton **QR code** : QR à imprimer pour les tables.
-  - Chaque modification apparaît en direct sur la carte ouverte chez les clients.
+  - **Brouillon** : chaque modification est enregistrée aussitôt, mais les clients ne la voient pas encore. Le bandeau indique le nombre de modifications à publier.
+  - **Aperçu ↗** : la carte telle qu'elle sera publiée (visible uniquement une fois connecté).
+  - **Publier** : affiche la liste des changements, puis met la carte clients à jour (en direct sur les téléphones déjà ouverts).
+  - **Versions publiées** : les 50 dernières versions ; « Republier » remet une ancienne version en ligne sans toucher au brouillon.
+  - **Fiche** d'un vin › *Présentation aux clients* : description, dégustation, accords, coup de cœur. Le ♡ du tableau marque un coup de cœur en un clic.
+  - Historique détaillé de chaque modification : Supabase › *Table Editor* › table `historique`.
 
 ## Modifier le site plus tard
 
@@ -86,6 +104,8 @@ Durée totale : environ 20 minutes. Tout est gratuit.
 | Carte vide / « ne peut pas être chargée » | Étape 1.4 ou 1.5 non exécutée, ou mauvaise clé |
 | Connexion refusée | E-mail / mot de passe, ou utilisateur non « confirmé » (étape 2.2) |
 | « Ce compte n'est pas autorisé » | L'e-mail n'est pas dans la table `admins` (étape 1.3) |
-| Pas de mise à jour en direct | Rechargez la page ; vérifiez *Database › Publications › supabase_realtime* contient `vins` et `sections` |
+| Pas de mise à jour en direct | Rechargez la page ; vérifiez *Database › Publications › supabase_realtime* contient `vins`, `sections` et `publications` |
+| « État de publication inconnu » | `migration-v3.sql` non exécuté |
+| Mes changements n'apparaissent pas chez les clients | Ils sont en brouillon : cliquez **Publier** |
 
 Note : sur l'offre gratuite, Supabase met le projet en pause après 7 jours **sans aucune visite**. Une carte consultée régulièrement ne sera pas concernée ; sinon, un clic sur *Restore* dans Supabase le relance.

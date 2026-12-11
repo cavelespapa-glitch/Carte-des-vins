@@ -134,13 +134,37 @@ legend{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--
 .qrbox>div{background:#fff;color:#1c1a22;border-radius:12px;padding:24px;text-align:center;max-width:360px;width:100%}
 .qrbox img{width:240px;height:240px;image-rendering:pixelated}
 .qrbox code{display:block;word-break:break-all;font-size:12px;margin:10px 0}
+/* Publication */
+.pubbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:16px;padding:10px 12px 10px 16px;border-radius:var(--r);border:1px solid var(--line);background:var(--panel)}
+.pubbar .pubtxt{margin-right:auto;display:flex;flex-direction:column;gap:1px;min-width:0}
+.pubbar .pubtxt b{font-weight:600}
+.pubbar .pubtxt span{font-size:12.5px;color:var(--muted)}
+.pubbar[data-s="draft"]{border-color:var(--accent);background:var(--accent-soft)}
+.pubbar[data-s="draft"] .pubtxt b{color:var(--accent)}
+dialog.dlg{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);padding:0;width:min(560px,100% - 24px);max-height:min(80vh,100% - 24px)}
+dialog.dlg::backdrop{background:rgba(10,8,14,.45)}
+.dlg form,.dlg>div{display:flex;flex-direction:column;gap:12px;padding:20px;max-height:inherit;box-sizing:border-box}
+.dlg h2{font-size:19px}
+.dlg ul{margin:0;padding:0 0 0 18px;overflow:auto;font-size:13.5px;display:flex;flex-direction:column;gap:4px;min-height:0}
+.dlg .muted{color:var(--muted);font-size:13px;margin:0}
+.dlg .actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.vlist{list-style:none;padding:0!important}
+.vlist li{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.vlist li span{margin-right:auto}
+.vlist li small{color:var(--muted);display:block}
+.heart{background:none;border:0;font-size:16px;line-height:1;padding:4px;color:var(--line);border-radius:6px}
+.heart[aria-pressed="true"]{color:var(--accent)}
+.heart:hover{background:var(--sunk)}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--ink)}
+.chk input{width:18px;height:18px;accent-color:var(--accent)}
+.count{font-size:11px;color:var(--muted);text-align:right;font-weight:400}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:20px;background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:99px;font-size:13px;z-index:30;max-width:calc(100% - 32px)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
-<script src="config.js?v=2"></script>
-<script src="common.js?v=2"></script>
+<script src="config.js?v=3"></script>
+<script src="common.js?v=3"></script>
 </head>
 <body>
 
@@ -163,17 +187,26 @@ legend{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--
 <header class="top">
   <div class="brand"><span class="eyebrow">Cave Les Papa</span><h1>Back office sommelier</h1></div>
   <div class="status" id="status" data-s="connecting"><i></i><span>Connexion…</span></div>
-  <a class="btn" href="./" target="_blank" rel="noopener">Voir la carte ↗</a>
+  <a class="btn" href="./" target="_blank" rel="noopener">Carte publique ↗</a>
   <button class="btn" id="qrBtn" type="button">QR code</button>
   <button class="btn" id="exportBtn" type="button">Exporter (CSV)</button>
   <button class="btn primary" id="addBtn" type="button">+ Nouvelle référence</button>
   <button class="btn ghost" id="logoutBtn" type="button">Déconnexion</button>
 </header>
 
+<section class="pubbar" id="pubBar" data-s="loading" aria-live="polite">
+  <div class="pubtxt"><b id="pubTitle">Comparaison avec la carte publique…</b><span id="pubSub">Vos modifications sont enregistrées en brouillon.</span></div>
+  <a class="btn" href="./?apercu=1" target="_blank" rel="noopener">Aperçu ↗</a>
+  <button class="btn" id="versionsBtn" type="button">Versions publiées</button>
+  <button class="btn primary" id="pubBtn" type="button" disabled>Publier</button>
+</section>
+
 <section class="kpis" aria-label="Résumé">
   <div class="kpi"><b id="kActifs">–</b><span>références sur la carte</span></div>
   <div class="kpi"><b id="kRetires">–</b><span>références retirées</span></div>
   <div class="kpi"><b id="kMil">–</b><span>millésimes renseignés</span></div>
+  <div class="kpi"><b id="kDesc">–</b><span>fiches avec description</span></div>
+  <div class="kpi"><b id="kCdc">–</b><span>coups de cœur</span></div>
   <div class="kpi"><b id="kPrix">–</b><span>prix moyen sur table</span></div>
   <div class="kpi" id="kAlertBox"><b id="kAlert">–</b><span>alertes de stock</span></div>
 </section>
@@ -196,18 +229,22 @@ legend{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--
         <option value="on">Sur la carte</option>
         <option value="off">Retirées</option>
         <option value="nomil">Sans millésime</option>
+        <option value="cdc">Coups de cœur</option>
+        <option value="nodesc">Sans description</option>
+        <option value="nocoul">Sans couleur</option>
         <option value="alert">Alerte stock</option>
       </select>
+      <select id="fCouleur" aria-label="Couleur"><option value="">Toutes les couleurs</option></select>
       <select id="fRegion" aria-label="Région"><option value="">Toutes les régions</option></select>
       <select id="fFormat" aria-label="Format"><option value="">Tous les formats</option></select>
     </div>
     <div class="tablewrap">
       <table>
         <thead><tr>
-          <th>Carte</th><th>Vin</th><th>Région</th><th class="r">Millésime</th>
+          <th>Carte</th><th title="Coup de cœur du sommelier">♥</th><th>Vin</th><th>Région</th><th class="r">Millésime</th>
           <th class="r">Sur table €</th><th class="r">Bouchon €</th><th class="r">À emporter €</th><th class="r">Stock</th><th class="r">Actions</th>
         </tr></thead>
-        <tbody id="tbody"><tr><td colspan="9"><div class="empty"><h3>Chargement de la carte…</h3></div></td></tr></tbody>
+        <tbody id="tbody"><tr><td colspan="10"><div class="empty"><h3>Chargement de la carte…</h3></div></td></tr></tbody>
       </table>
     </div>
   </main>
@@ -222,7 +259,17 @@ legend{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--
       <label class="f">Cuvée<input id="d_cuvee" autocomplete="off"></label>
       <label class="f">Millésime<input id="d_millesime" placeholder="ex. 2021 ou NV" maxlength="8"></label>
       <label class="f">Appellation<input id="d_appellation" list="dlApp" autocomplete="off"></label>
-      <label class="f">Région / pays<input id="d_region" list="dlReg" autocomplete="off"></label>
+      <label class="f">Région<input id="d_region" list="dlReg" autocomplete="off"></label>
+      <label class="f">Pays<input id="d_pays" list="dlPays" autocomplete="off" maxlength="60"></label>
+      <label class="f">Couleur<select id="d_couleur"></select></label>
+      <label class="f">Classification<input id="d_classification" list="dlClass" autocomplete="off" maxlength="120" placeholder="ex. Grand cru, Cru bourgeois"></label>
+      <label class="f full">Cépages<input id="d_cepages" autocomplete="off" maxlength="300" placeholder="ex. Syrah 70 %, Grenache 30 %"></label>
+    </div></fieldset>
+    <fieldset><legend>Présentation aux clients</legend><div class="fgrid">
+      <label class="chk full"><input type="checkbox" id="d_coupDeCoeur"> Coup de cœur du sommelier <span class="app">(mis en avant en tête de carte)</span></label>
+      <label class="f full">Description<textarea id="d_description" maxlength="1500" placeholder="Le domaine, la cuvée, ce qui la rend singulière…"></textarea><span class="count" data-for="d_description"></span></label>
+      <label class="f full">Notes de dégustation<textarea id="d_degustation" maxlength="1500" placeholder="Robe, nez, bouche…"></textarea><span class="count" data-for="d_degustation"></span></label>
+      <label class="f full">Accords mets-vins<textarea id="d_accords" maxlength="600" placeholder="ex. Pigeon rôti, fromages affinés"></textarea><span class="count" data-for="d_accords"></span></label>
     </div></fieldset>
     <fieldset><legend>Organisation sur la carte</legend><div class="fgrid">
       <label class="f">Section<select id="d_section"></select></label>
@@ -262,6 +309,19 @@ legend{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--
   <p class="app">Clic droit sur l'image › « Enregistrer l'image » pour l'imprimer sur vos tables.</p>
   <button class="btn" type="button" id="qrClose">Fermer</button>
 </div></div>
+<dialog class="dlg" id="pubDlg" aria-labelledby="pubDlgT"><form method="dialog">
+  <h2 id="pubDlgT">Publier la carte</h2>
+  <p class="muted" id="pubDlgSub"></p>
+  <ul id="pubDlgList"></ul>
+  <div class="actions"><button class="btn" value="non">Annuler</button><button class="btn primary" value="oui" id="pubDlgOk">Publier maintenant</button></div>
+</form></dialog>
+<dialog class="dlg" id="verDlg" aria-labelledby="verDlgT"><div>
+  <h2 id="verDlgT">Versions publiées</h2>
+  <p class="muted">Republier une version la remet en ligne telle quelle. Votre brouillon n'est pas modifié.</p>
+  <ul class="vlist" id="verList"></ul>
+  <div class="actions"><button class="btn" type="button" id="verClose">Fermer</button></div>
+</div></dialog>
+<datalist id="dlPays"></datalist><datalist id="dlClass"></datalist>
 <datalist id="dlProd"></datalist><datalist id="dlApp"></datalist><datalist id="dlReg"></datalist><datalist id="dlSous"></datalist><datalist id="dlFormat"></datalist>
 <div class="toast" id="toast" hidden></div>
 
@@ -276,11 +336,11 @@ let selSection='',pending=0,renderQueued=false,editingId=null,isNew=false,renami
 
 /* ---------- status / toast / writes ---------- */
 function setStatus(s,t){const el=$('#status');el.dataset.s=s;el.querySelector('span').textContent=t}
-function refreshStatus(){pending>0?setStatus('saving','Enregistrement…'):setStatus('ok','Enregistré · en direct')}
+function refreshStatus(){pending>0?setStatus('saving','Enregistrement…'):setStatus('ok','Brouillon enregistré')}
 let toastT;function toast(t){const el=$('#toast');el.textContent=t;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>el.hidden=true,2800)}
 async function write(fn,okMsg){
   pending++;refreshStatus();
-  try{const r=await fn();if(r&&r.error)throw r.error;pending--;refreshStatus();if(okMsg)toast(okMsg);return true}
+  try{const r=await fn();if(r&&r.error)throw r.error;pending--;refreshStatus();if(okMsg)toast(okMsg);checkPub();return true}
   catch(e){pending--;setStatus('error','Échec de l’enregistrement');console.error(e);
     toast(/permission|policy|row-level/i.test(e&&e.message||'')?'Ce compte n’est pas autorisé à modifier la carte (table admins).':'La modification n’a pas été enregistrée. Vérifiez la connexion et réessayez.');
     reload();return false}
@@ -302,6 +362,8 @@ function renderKpis(){
   const all=[...state.wines.values()],on=all.filter(w=>w.actif);
   $('#kActifs').textContent=on.length;$('#kRetires').textContent=all.length-on.length;
   $('#kMil').textContent=on.filter(w=>w.millesime).length+' / '+on.length;
+  $('#kDesc').textContent=on.filter(w=>(w.description||'').trim()).length+' / '+on.length;
+  $('#kCdc').textContent=on.filter(w=>w.coupDeCoeur).length;
   const p=on.filter(w=>w.prixTable!=null);$('#kPrix').textContent=p.length?eur(p.reduce((s,w)=>s+w.prixTable,0)/p.length)+' €':'–';
   const al=on.filter(isAlert).length;$('#kAlert').textContent=al;$('#kAlertBox').classList.toggle('warn',al>0);
 }
@@ -330,22 +392,25 @@ function uniq(f){return [...new Set([...state.wines.values()].map(w=>w[f]).filte
 function fillSelect(sel,vals,first){const cur=sel.value;sel.innerHTML=`<option value="">${first}</option>`+vals.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');sel.value=vals.includes(cur)?cur:''}
 function renderFilters(){
   fillSelect($('#fRegion'),uniq('region'),'Toutes les régions');fillSelect($('#fFormat'),uniq('format'),'Tous les formats');
+  fillSelect($('#fCouleur'),Cave.COULEURS.filter(c=>[...state.wines.values()].some(w=>w.couleur===c)),'Toutes les couleurs');
   const dl=(id,f)=>{$(id).innerHTML=uniq(f).map(v=>`<option value="${esc(v)}">`).join('')};
   dl('#dlProd','producteur');dl('#dlApp','appellation');dl('#dlReg','region');dl('#dlSous','sousSection');dl('#dlFormat','format');
+  dl('#dlPays','pays');dl('#dlClass','classification');
 }
 function matches(w){
-  const st=$('#fStatut').value,rg=$('#fRegion').value,fm=$('#fFormat').value,q=$('#q').value.trim().toLowerCase();
+  const st=$('#fStatut').value,rg=$('#fRegion').value,fm=$('#fFormat').value,co=$('#fCouleur').value,q=$('#q').value.trim().toLowerCase();
   if(st==='on'&&!w.actif)return false;if(st==='off'&&w.actif)return false;
   if(st==='nomil'&&w.millesime)return false;if(st==='alert'&&!isAlert(w))return false;
-  if(rg&&w.region!==rg)return false;if(fm&&w.format!==fm)return false;
-  if(q){const hay=[w.producteur,w.cuvee,w.appellation,w.region,w.millesime,w.sousSection,w.note].join(' ').toLowerCase();if(!q.split(/\s+/).every(t=>hay.includes(t)))return false}
+  if(st==='cdc'&&!w.coupDeCoeur)return false;if(st==='nodesc'&&(w.description||'').trim())return false;if(st==='nocoul'&&w.couleur)return false;
+  if(rg&&w.region!==rg)return false;if(fm&&w.format!==fm)return false;if(co&&w.couleur!==co)return false;
+  if(q){const hay=[w.producteur,w.cuvee,w.appellation,w.region,w.pays,w.millesime,w.sousSection,w.note,w.cepages,w.classification,w.description,w.degustation,w.accords].join(' ').toLowerCase();if(!q.split(/\s+/).every(t=>hay.includes(t)))return false}
   return true;
 }
 function cellInput(id,f,val,cls=''){const v=val==null?'':(typeof val==='number'?String(val).replace('.',','):val);
   return `<input class="cell ${cls}" data-id="${esc(id)}" data-f="${f}" value="${esc(v)}" inputmode="${f==='millesime'?'text':'decimal'}" aria-label="${f}" placeholder="–">`}
 function renderTable(){
   const tb=$('#tbody');
-  if(!state.wines.size){tb.innerHTML=`<tr><td colspan="9"><div class="empty"><h3>Aucune référence</h3>Ajoutez votre premier vin avec « + Nouvelle référence ».</div></td></tr>`;return}
+  if(!state.wines.size){tb.innerHTML=`<tr><td colspan="10"><div class="empty"><h3>Aucune référence</h3>Ajoutez votre premier vin avec « + Nouvelle référence ».</div></td></tr>`;return}
   const secs=selSection?sections().filter(s=>s.id===selSection):sections();
   const known=new Set(sections().map(s=>s.id));
   const groups=secs.map(s=>({s,rows:sortedIn(s.id)}));
@@ -354,11 +419,12 @@ function renderTable(){
   for(const g of groups){
     const vis=g.rows.filter(([,w])=>matches(w));
     if(!vis.length&&!selSection)continue;shown+=vis.length;
-    h+=`<tr class="group"><td colspan="9">${esc(g.s.nom)}<span class="gmeta">${vis.length} référence${vis.length>1?'s':''}</span>${g.s.visible===false?'<span class="hiddenflag">masquée sur la carte</span>':''}</td></tr>`;
+    h+=`<tr class="group"><td colspan="10">${esc(g.s.nom)}<span class="gmeta">${vis.length} référence${vis.length>1?'s':''}</span>${g.s.visible===false?'<span class="hiddenflag">masquée sur la carte</span>':''}</td></tr>`;
     for(const [id,w] of vis){
       const full=g.rows;const pos=full.findIndex(([i])=>i===id);const c=cave(w);
       h+=`<tr class="wine${w.actif?'':' off'}${isAlert(w)?' stock-low':''}">
         <td><label class="switch"><input type="checkbox" data-toggle="${esc(id)}" ${w.actif?'checked':''} aria-label="Sur la carte"><span></span></label></td>
+        <td><button class="heart" type="button" data-cdc="${esc(id)}" aria-pressed="${w.coupDeCoeur?'true':'false'}" title="${w.coupDeCoeur?'Coup de cœur : cliquer pour retirer':'Marquer comme coup de cœur'}">${w.coupDeCoeur?'♥':'♡'}</button></td>
         <td><div><span class="prod">${esc(w.producteur||'—')}</span>${w.cuvee?` · ${esc(w.cuvee)}`:''}${/magnum/i.test(w.format||'')?'<span class="chip mag">Magnum</span>':(w.format&&w.format!=='Bouteille 75 cl'?`<span class="chip">${esc(fmtShort(w.format))}</span>`:'')}${w.sousSection?`<span class="chip">${esc(w.sousSection)}</span>`:''}${w.note?`<span class="notedot" title="${esc(w.note)}">●</span>`:''}</div><div class="app">${esc(w.appellation||'')}</div></td>
         <td class="app">${esc(w.region||'')}</td>
         <td class="r">${cellInput(id,'millesime',w.millesime,'mil')}</td>
@@ -372,8 +438,8 @@ function renderTable(){
           <button class="btn ghost" type="button" data-edit="${esc(id)}">Fiche</button></div></td></tr>`;
     }
   }
-  if(!shown&&!selSection){tb.innerHTML=`<tr><td colspan="9"><div class="empty"><h3>Aucun vin ne correspond</h3>Modifiez la recherche ou les filtres.</div></td></tr>`;return}
-  if(!shown)h+=`<tr><td colspan="9"><div class="empty"><h3>Section vide</h3>Ajoutez une référence ou assouplissez les filtres.</div></td></tr>`;
+  if(!shown&&!selSection){tb.innerHTML=`<tr><td colspan="10"><div class="empty"><h3>Aucun vin ne correspond</h3>Modifiez la recherche ou les filtres.</div></td></tr>`;return}
+  if(!shown)h+=`<tr><td colspan="10"><div class="empty"><h3>Section vide</h3>Ajoutez une référence ou assouplissez les filtres.</div></td></tr>`;
   tb.innerHTML=h;
 }
 
@@ -390,6 +456,7 @@ $('#tbody').addEventListener('change',e=>{
 });
 $('#tbody').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('cell'))e.target.blur()});
 $('#tbody').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.cdc){const id=b.dataset.cdc,v=!state.wines.get(id).coupDeCoeur;localPatch(id,{coupDeCoeur:v});write(()=>sb.from('vins').update({coupDeCoeur:v}).eq('id',id),v?'Coup de cœur ajouté (à publier)':'Coup de cœur retiré (à publier)');return}
   if(b.dataset.edit)openDrawer(b.dataset.edit);else if(b.dataset.up)moveWine(b.dataset.up,-1);else if(b.dataset.down)moveWine(b.dataset.down,1)});
 async function moveWine(id,dir){
   const w=state.wines.get(id);const list=sortedIn(w.section);const i=list.findIndex(([x])=>x===id);const j=i+dir;if(j<0||j>=list.length)return;
@@ -429,16 +496,20 @@ $('#addSecForm').addEventListener('submit',e=>{
   state.sections=[...sections(),row];$('#newSecName').value='';render();
   write(()=>sb.from('sections').insert(row),`Section « ${nm} » ajoutée`);
 });
-['#q','#fStatut','#fRegion','#fFormat'].forEach(s=>$(s).addEventListener('input',renderTable));
+['#q','#fStatut','#fRegion','#fFormat','#fCouleur'].forEach(s=>$(s).addEventListener('input',renderTable));
 
 /* ---------- fiche ---------- */
-const F=['producteur','cuvee','millesime','appellation','region','section','sousSection','format','actif','prixTable','droitBouchon','prixAchat','stock','seuil','note'];
+const F=['producteur','cuvee','millesime','appellation','region','pays','couleur','classification','cepages','section','sousSection','format','actif','coupDeCoeur','description','degustation','accords','prixTable','droitBouchon','prixAchat','stock','seuil','note'];
 const NUMF=Cave.NUMF;
+$('#d_couleur').innerHTML='<option value="">—</option>'+Cave.COULEURS.map(c=>`<option value="${c}">${c.charAt(0).toUpperCase()+c.slice(1)}</option>`).join('');
+function updCounts(){document.querySelectorAll('.count').forEach(c=>{const t=$('#'+c.dataset.for);const n=t.value.length,m=+t.maxLength;c.textContent=n>m*.8?`${n} / ${m}`:''})}
+['#d_description','#d_degustation','#d_accords'].forEach(s=>$(s).addEventListener('input',updCounts));
 function openDrawer(id,preset){
   editingId=id;isNew=!id;
-  const w=id?state.wines.get(id):Object.assign({actif:true,format:'Bouteille 75 cl',section:selSection||(sections()[0]||{}).id,droitBouchon:5},preset||{});
+  const w=id?state.wines.get(id):Object.assign({actif:true,format:'Bouteille 75 cl',pays:'France',section:selSection||(sections()[0]||{}).id,droitBouchon:5},preset||{});
   $('#d_section').innerHTML=sections().map(s=>`<option value="${esc(s.id)}">${esc(s.nom)}</option>`).join('');
-  for(const f of F){const el=$('#d_'+f);let v=w[f];if(f==='actif')v=w.actif?'1':'0';else if(NUMF.includes(f))v=v==null?'':String(v).replace('.',',');el.value=v??''}
+  for(const f of F){const el=$('#d_'+f);let v=w[f];if(f==='coupDeCoeur'){el.checked=!!v;continue}if(f==='actif')v=w.actif?'1':'0';else if(NUMF.includes(f))v=v==null?'':String(v).replace('.',',');el.value=v??''}
+  updCounts();
   $('#dTitle').textContent=isNew?(preset?'Nouveau millésime':'Nouvelle référence'):'Fiche référence';
   $('#dDel').hidden=isNew;$('#dVintage').hidden=isNew;$('#dConfirm').hidden=true;
   updCalc();$('#scrim').hidden=false;setTimeout(()=>$(isNew&&preset?'#d_millesime':'#d_producteur').focus(),30);
@@ -454,7 +525,7 @@ function updCalc(){
 $('#dClose').onclick=closeDrawer;$('#dCancel').onclick=closeDrawer;
 $('#scrim').addEventListener('mousedown',e=>{if(e.target.id==='scrim')closeDrawer()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#scrim').hidden)closeDrawer();$('#qrBox').hidden=true}});
-function readForm(){const o={};for(const f of F){const v=$('#d_'+f).value;if(f==='actif')o.actif=v==='1';else if(NUMF.includes(f))o[f]=parseNum(v);else o[f]=v.trim()}return o}
+function readForm(){const o={};for(const f of F){const el=$('#d_'+f);if(f==='coupDeCoeur'){o.coupDeCoeur=el.checked;continue}const v=el.value;if(f==='actif')o.actif=v==='1';else if(NUMF.includes(f))o[f]=parseNum(v);else if(f==='couleur')o[f]=v||null;else o[f]=v.trim()}return o}
 $('#drawer').addEventListener('submit',async e=>{
   e.preventDefault();const o=readForm();
   if(!o.producteur&&!o.cuvee){toast('Renseignez au moins le producteur ou la cuvée.');$('#d_producteur').focus();return}
@@ -465,7 +536,7 @@ $('#drawer').addEventListener('submit',async e=>{
   else{const id=editingId;const prev=state.wines.get(id);if(prev&&prev.section!==o.section)o.ordre=maxOrdre(o.section)+10;
     localPatch(id,o);if(await write(()=>sb.from('vins').update(o).eq('id',id),'Fiche enregistrée'))closeDrawer()}
 });
-$('#dVintage').onclick=()=>{const w=readForm();toast('Saisissez le nouveau millésime. L’ancien reste en place : retirez-le de la carte si besoin.');openDrawer(null,{...w,millesime:'',stock:null,note:''})};
+$('#dVintage').onclick=()=>{const w=readForm();toast('Saisissez le nouveau millésime. L’ancien reste en place : retirez-le de la carte si besoin.');openDrawer(null,{...w,millesime:'',stock:null,note:'',degustation:''})};
 $('#dDel').onclick=()=>{$('#dConfirm').hidden=false};
 $('#dDelNo').onclick=()=>{$('#dConfirm').hidden=true};
 $('#dDelYes').onclick=async()=>{const id=editingId;if(await write(()=>sb.from('vins').delete().eq('id',id),'Référence supprimée')){state.wines.delete(id);closeDrawer();render()}};
@@ -473,13 +544,75 @@ $('#addBtn').onclick=()=>openDrawer(null);
 
 /* ---------- export CSV ---------- */
 $('#exportBtn').onclick=()=>{
-  const head=['Actif','Section','Sous-section','Région','Appellation','Producteur','Cuvée','Millésime','Format','Prix sur table (€)','Droit de bouchon (€)','Prix cave à emporter (€)',"Prix d'achat (€)",'Stock (bouteilles)',"Seuil d'alerte",'Note'];
+  const head=['Actif','Section','Sous-section','Région','Appellation','Producteur','Cuvée','Millésime','Format','Prix sur table (€)','Droit de bouchon (€)','Prix cave à emporter (€)',"Prix d'achat (€)",'Stock (bouteilles)',"Seuil d'alerte",'Note','Pays','Couleur','Classification','Cépages','Coup de cœur','Description','Notes de dégustation','Accords mets-vins'];
   const q=v=>{v=v==null?'':String(v);return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};const n=v=>v==null?'':String(v).replace('.',',');
   const lines=[head.join(';')];
-  for(const s of sections())for(const [,w] of sortedIn(s.id))lines.push([w.actif?'Oui':'Non',s.nom,w.sousSection,w.region,w.appellation,w.producteur,w.cuvee,w.millesime,w.format,n(w.prixTable),n(w.droitBouchon),n(cave(w)),n(w.prixAchat),n(w.stock),n(w.seuil),w.note].map(q).join(';'));
+  for(const s of sections())for(const [,w] of sortedIn(s.id))lines.push([w.actif?'Oui':'Non',s.nom,w.sousSection,w.region,w.appellation,w.producteur,w.cuvee,w.millesime,w.format,n(w.prixTable),n(w.droitBouchon),n(cave(w)),n(w.prixAchat),n(w.stock),n(w.seuil),w.note,w.pays,w.couleur,w.classification,w.cepages,w.coupDeCoeur?'Oui':'',w.description,w.degustation,w.accords].map(q).join(';'));
   const url=URL.createObjectURL(new Blob(['﻿'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}));
   const a=document.createElement('a');a.href=url;a.download=`Cave Les Papa - Catalogue ${new Date().toISOString().slice(0,10)}.csv`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 };
+
+/* ---------- Brouillon / publication ---------- */
+// Compare le brouillon (apercu_carte) à la dernière version publiée et liste les écarts.
+const LIB={producteur:'producteur',cuvee:'cuvée',millesime:'millésime',appellation:'appellation',region:'région',pays:'pays',sousSection:'sous-section',format:'format',
+  prixTable:'prix sur place',droitBouchon:'droit de bouchon',couleur:'couleur',cepages:'cépages',classification:'classification',description:'description',
+  degustation:'notes de dégustation',accords:'accords',coupDeCoeur:'coup de cœur',section:'section',ordre:'position'};
+let pubState={changes:[],published:null},pubT=null,pubBusy=false;
+const same=(a,b)=>(a??'')===(b??'')||(a!=null&&b!=null&&String(a)===String(b));
+function diffCartes(pub,draft){
+  const out=[];const P=new Map(pub.vins.map(w=>[String(w.id),w])),D=new Map(draft.vins.map(w=>[String(w.id),w]));
+  for(const [id,w] of D){const o=P.get(id);
+    if(!o){out.push(`Ajout sur la carte : ${Cave.nomVin(w)}`);continue}
+    const ch=Object.keys(LIB).filter(f=>f!=='ordre'&&!same(o[f],w[f]));
+    if(ch.length){const det=ch.map(f=>(f==='prixTable'||f==='droitBouchon')?`${LIB[f]} ${Cave.priceTxt(o[f])} → ${Cave.priceTxt(w[f])} €`:LIB[f]);out.push(`${Cave.nomVin(w)} : ${det.join(', ')}`)}
+  }
+  for(const [id,o] of P)if(!D.has(id))out.push(`Retrait de la carte : ${Cave.nomVin(o)}`);
+  const order=l=>l.map(w=>String(w.id)).join('|');
+  const sortV=c=>[...c.vins].sort((a,b)=>String(a.section).localeCompare(String(b.section))||(a.ordre??0)-(b.ordre??0));
+  if(!out.length&&order(sortV(pub))!==order(sortV(draft)))out.push('Ordre des vins modifié');
+  const secSig=c=>c.sections.map(s=>s.id+':'+s.nom).join('|');
+  if(secSig(pub)!==secSig(draft))out.push('Sections : nom, ordre ou affichage modifiés');
+  return out;
+}
+function setPub(s,title,sub){const b=$('#pubBar');b.dataset.s=s;$('#pubTitle').textContent=title;$('#pubSub').textContent=sub}
+const fmtDate=d=>new Date(d).toLocaleString('fr-FR',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
+function checkPub(){clearTimeout(pubT);pubT=setTimeout(runCheckPub,500)}
+async function runCheckPub(){
+  try{
+    const [pub,draft]=await Promise.all([Cave.loadPublished(),Cave.loadPreview()]);
+    pubState={published:pub,changes:pub?diffCartes(pub,draft):['Première publication de la carte']};
+    const n=pubState.changes.length,when=pub?`Carte publique publiée le ${fmtDate(pub.publieLe)}.`:'';
+    if(n){setPub('draft',`${n} modification${n>1?'s':''} à publier`,`Les clients voient encore l’ancienne version. ${when}`);$('#pubBtn').disabled=false}
+    else{setPub('ok','Carte publique à jour',when);$('#pubBtn').disabled=true}
+  }catch(e){console.error(e);setPub('error','État de publication inconnu','Vérifiez la connexion, ou que la migration V3 a bien été exécutée dans Supabase.');$('#pubBtn').disabled=true}
+}
+$('#pubBtn').onclick=()=>{
+  const l=pubState.changes;
+  $('#pubDlgSub').textContent=`${l.length} modification${l.length>1?'s':''} seront visibles immédiatement par les clients :`;
+  $('#pubDlgList').innerHTML=l.slice(0,40).map(x=>`<li>${esc(x)}</li>`).join('')+(l.length>40?`<li>… et ${l.length-40} autres</li>`:'');
+  $('#pubDlg').returnValue='';$('#pubDlg').showModal();
+};
+$('#pubDlg').addEventListener('close',async()=>{
+  if($('#pubDlg').returnValue!=='oui'||pubBusy)return;
+  pubBusy=true;$('#pubBtn').disabled=true;setPub('saving','Publication en cours…','');
+  const {error}=await sb.rpc('publier');pubBusy=false;
+  if(error){console.error(error);toast(/autoris/i.test(error.message||'')?error.message:'La publication a échoué. Rien n’a changé sur la carte publique.');runCheckPub();return}
+  toast('Carte publiée : les clients voient la nouvelle version.');runCheckPub();
+});
+$('#versionsBtn').onclick=async()=>{
+  $('#verList').innerHTML='<li><span>Chargement…</span></li>';$('#verDlg').showModal();
+  const {data,error}=await sb.from('publications').select('id,publie_le,publie_par').order('id',{ascending:false}).limit(15);
+  if(error){$('#verList').innerHTML='<li><span>Impossible de charger les versions.</span></li>';return}
+  $('#verList').innerHTML=data.map((v,i)=>`<li><span>${esc(fmtDate(v.publie_le))}<small>${esc(v.publie_par||'')}${i===0?' · version en ligne':''}</small></span>${i===0?'':`<button class="btn" type="button" data-rep="${v.id}">Republier</button>`}</li>`).join('')||'<li><span>Aucune version publiée.</span></li>';
+};
+$('#verList').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-rep]');if(!b)return;
+  if(b.dataset.confirm!=='1'){b.dataset.confirm='1';b.textContent='Confirmer';b.classList.add('primary');return}
+  b.disabled=true;const {error}=await sb.rpc('republier',{version_id:+b.dataset.rep});
+  if(error){toast('La remise en ligne a échoué.');b.disabled=false;return}
+  $('#verDlg').close();toast('Ancienne version remise en ligne.');runCheckPub();
+});
+$('#verClose').onclick=()=>$('#verDlg').close();
 
 /* ---------- QR code ---------- */
 $('#qrBtn').onclick=()=>{
@@ -501,8 +634,10 @@ $('#loginView').addEventListener('submit',async e=>{
 });
 async function start(){
   $('#loginView').hidden=true;$('#app').hidden=false;
-  try{await Cave.loadAll();refreshStatus();render()}catch(e){setStatus('error','Lecture impossible');toast('La carte ne peut pas être lue. Vérifiez config.js et la base.')}
-  if(!liveStarted){liveStarted=true;Cave.live(queueRender,s=>{if(pending)return;if(s==='live')refreshStatus();else if(s==='offline')setStatus('offline','Hors ligne : reconnexion…')})}
+  const adm=await sb.rpc('est_admin');
+  if(adm.data===false){setStatus('error','Compte non autorisé');$('#tbody').innerHTML=`<tr><td colspan="10"><div class="empty"><h3>Ce compte n’est pas autorisé à gérer la carte</h3>Ajoutez son e-mail dans la table admins de Supabase (voir LISEZMOI), puis reconnectez-vous.</div></td></tr>`;setPub('error','Accès refusé','');return}
+  try{await Cave.loadAll();refreshStatus();render();runCheckPub()}catch(e){setStatus('error','Lecture impossible');toast(/permission|policy/i.test(e&&e.message||'')?'Ce compte n’est pas autorisé (table admins).':'La carte ne peut pas être lue. Vérifiez config.js et la base.')}
+  if(!liveStarted){liveStarted=true;Cave.live(()=>{queueRender();checkPub()},s=>{if(pending)return;if(s==='live')refreshStatus();else if(s==='offline')setStatus('offline','Hors ligne : reconnexion…')})}
 }
 (async()=>{
   if(!Cave.configured||!sb){$('#cfgView').hidden=false;return}
