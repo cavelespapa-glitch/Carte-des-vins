@@ -98,6 +98,10 @@
 
     let h = `<div class="cv"><img class="logo" src="logo-papa.png" alt="Les Papa" width="285" height="420"><div class="house">${esc(C.nomCave || 'Cave')}</div><h1>La cave</h1><div class="sig">Pensée par des amis, pour des amis</div></div>`;
 
+    // Dégustation en cave : sur demande auprès de l'équipe de salle (aucune référence citée)
+    if (carte.vins.some(w => w.actif !== false)) h += `<section class="degust" aria-labelledby="degustTitre"><h2 id="degustTitre">Choisir sa bouteille en cave</h2>
+      <p>Chaque jour, le sommelier ouvre quelques crus sur la table centrale de la cave. Pour vous aider à choisir votre bouteille, demandez la dégustation en cave à votre serveur ou serveuse&nbsp;: le sommelier viendra vous y accompagner.</p></section>`;
+
     // Le choix des Papa (coups de cœur), en tête de carte (écran uniquement)
     const cdc = secs.flatMap(s => (bySec.get(s.id) || []).filter(w => w.coupDeCoeur).map(w => ({ w, s })));
     if (cdc.length) {
@@ -131,6 +135,10 @@
       h += `</section>`;
     }
     if (!any) h += `<p class="emptycarte">La carte est en cours de préparation.</p>`;
+    // La cave secrète des Papa : encart de fin de carte, sans aucune référence citée
+    else h += `<section class="secret" aria-labelledby="secretTitre"><p class="secret-k">Hors carte</p><h2 id="secretTitre">La cave secrète des Papa</h2>
+      <p class="secret-txt">Quelques flacons rares, jamais plus de trois bouteilles, qui changent au fil des arrivages.</p>
+      <p class="secret-cta">Demandez au Sommelier</p></section>`;
     h += `<div class="foot">Prix en euros${opt.out ? ' · Prix cave : prix de vente à emporter, hors droit de bouchon' : ''}${opt.interactive && carte.vins.some(hasDetails) ? '<span class="screen-only"> · Touchez un vin marqué + pour découvrir sa fiche</span>' : ''}</div>`;
     return h;
   }

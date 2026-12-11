@@ -77,6 +77,19 @@ dialog.fiche[open]::backdrop{animation:fondIn .22s ease-out}
 .fiche .f-prix dt{font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--c-soft)}
 .fiche .f-prix dd{margin:0;font-size:20px;font-variant-numeric:tabular-nums}
 
+/* Dégustation en cave (haut de carte) */
+.carte .degust{margin:6px auto 28px;max-width:34em;padding:18px 0 20px;border-top:1px solid var(--c-rule);border-bottom:1px solid var(--c-rule);text-align:center}
+.carte .degust h2{font-family:"Fraunces",Georgia,serif;font-weight:500;font-size:21px;color:var(--c-acc);margin:0 0 8px}
+.carte .degust p{margin:0;font-size:13.5px;line-height:1.55;color:var(--c-ink)}
+/* La cave secrète des Papa */
+.carte .secret{margin:56px 0 10px;padding:30px clamp(18px,5vw,40px) 26px;border:1px solid var(--c-acc);border-radius:4px;text-align:center;background:radial-gradient(120% 90% at 50% 0%,color-mix(in srgb,var(--c-acc) 12%,transparent),transparent 70%)}
+.carte .secret-k{margin:0 0 8px;font-size:10px;letter-spacing:.32em;text-transform:uppercase;color:var(--c-acc)}
+.carte .secret h2{font-family:"Fraunces",Georgia,serif;font-weight:500;font-style:italic;font-size:30px;line-height:1.1;color:var(--c-acc);margin:0 0 10px}
+.carte .secret-txt{margin:0 auto 4px;max-width:30em;font-size:13px;font-weight:300;color:var(--c-soft)}
+.carte .secret-cta{display:inline-block;margin:22px 0 0;padding:9px 18px;border:1px solid color-mix(in srgb,var(--c-acc) 55%,transparent);border-radius:99px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--c-acc)}
+@media print{
+  .carte .secret{break-inside:avoid;break-before:avoid;background:none}
+}
 @media print{
   .carte{--c-ink:#111111;--c-soft:#5e5850;--c-acc:#8A6C00;--c-rule:#d8cfbf}
   .carte .cv h1{color:var(--c-ink)}
