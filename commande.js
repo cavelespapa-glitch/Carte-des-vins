@@ -1,0 +1,251 @@
+/* Mode commande — Cave Les Papa
+   Panier par fournisseur, paliers de prix, mail pré-rempli, historique.
+   Données : tables Supabase commande_fournisseurs / commandes (script migration-commandes.sql).
+   Tant que le script n'est pas passé, tout est gardé sur cet appareil (localStorage). */
+(function () {
+  if (!window.Cave) return;
+  const { sb, state, esc } = Cave;
+  const $ = s => document.querySelector(s);
+  const LS = k => 'papa.cmd.' + k;
+  const ls = {
+    get(k, d) { try { const v = localStorage.getItem(LS(k)); return v ? JSON.parse(v) : d } catch (e) { return d } },
+    set(k, v) { try { localStorage.setItem(LS(k), JSON.stringify(v)) } catch (e) {} }
+  };
+  const eur = n => n == null || isNaN(n) ? '' : n.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+  const SANS = '(sans fournisseur)';
+  const DEF_PALIERS = [24, 60, 120, 300, 600];
+  const DEF_MODELE = 'Bonjour,\n\nPourriez-vous nous livrer la commande suivante pour Les Papa (Angresse) :\n\n{lignes}\n\nSoit {bouteilles} bouteilles au total.\n\nMerci de nous confirmer les disponibilités, les millésimes livrés et la date de livraison.\n\nBien cordialement,\nL’équipe Les Papa';
+
+  let cart = ls.get('panier', {});           // { vinId: qty }
+  let notes = ls.get('notes', {});           // { fournisseur: note libre }
+  let fourn = {};                            // { nom: {email, contact, modele, franco, paliers} }
+  let hist = [];                             // commandes enregistrées
+  let db = true;                             // tables Supabase disponibles ?
+  let view = 'panier', q = '', fF = '', onlyCarte = false;
+
+  /* ---------- données ---------- */
+  async function load() {
+    try {
+      const [a, b] = await Promise.all([
+        sb.from('commande_fournisseurs').select('*'),
+        sb.from('commandes').select('*').order('cree_le', { ascending: false }).limit(200)
+      ]);
+      if (a.error || b.error) throw a.error || b.error;
+      db = true; fourn = {}; (a.data || []).forEach(r => fourn[r.nom] = r); hist = b.data || [];
+    } catch (e) {
+      db = false; fourn = ls.get('fourn', {}); hist = ls.get('hist', []);
+    }
+  }
+  async function saveFourn(nom, patch) {
+    fourn[nom] = { ...(fourn[nom] || { nom }), ...patch, nom };
+    if (db) { const r = await sb.from('commande_fournisseurs').upsert(fourn[nom]); if (r && r.error) { toast('Réglage non enregistré'); return } }
+    else ls.set('fourn', fourn);
+  }
+  async function saveCmd(c) {
+    if (db) {
+      const row = { cree_le: new Date().toISOString(), fournisseur: c.fournisseur, lignes: c.lignes, statut: c.statut, note: c.note || null, envoye_le: c.envoye_le || null };
+      const r = await sb.from('commandes').insert(row);
+      if (r && r.error) { toast('Commande non enregistrée'); return false }
+      await load();
+    } else { hist.unshift({ id: 'l' + Date.now(), cree_le: new Date().toISOString(), ...c }); ls.set('hist', hist) }
+    return true;
+  }
+  async function setStatut(id, statut) {
+    const h = hist.find(x => String(x.id) === String(id)); if (!h) return;
+    h.statut = statut; if (statut === 'envoyée' && !h.envoye_le) h.envoye_le = new Date().toISOString();
+    if (db) await sb.from('commandes').update({ statut, envoye_le: h.envoye_le || null }).eq('id', h.id); else ls.set('hist', hist);
+  }
+  const persistCart = () => { ls.set('panier', cart); badge() };
+
+  /* ---------- calculs ---------- */
+  const wines = () => [...state.wines.values()];
+  const fOf = w => (w.fournisseur || '').trim() || SANS;
+  const byF = (a, b) => (a === SANS) - (b === SANS) || a.localeCompare(b, 'fr');
+  const cfg = nom => fourn[nom] || {};
+  const paliers = nom => { const p = cfg(nom).paliers; return Array.isArray(p) && p.length ? p.map(Number).filter(n => n > 0).sort((a, b) => a - b) : DEF_PALIERS };
+  const franco = nom => cfg(nom).franco ?? 24;
+  function groups() {
+    const g = {};
+    for (const [id, qty] of Object.entries(cart)) {
+      const w = state.wines.get(id); if (!w || !(qty > 0)) continue;
+      const k = fOf(w); (g[k] = g[k] || []).push({ w, qty });
+    }
+    return Object.entries(g).sort((a, b) => byF(a[0], b[0]));
+  }
+  function palierTxt(nom, n) {
+    const p = paliers(nom), fr = franco(nom);
+    const atteint = p.filter(x => x <= n).pop(), next = p.find(x => x > n);
+    let t = atteint ? `Palier ${atteint} bt atteint` : 'Aucun palier atteint';
+    if (next) t += ` · encore ${next - n} bt pour le palier ${next}`;
+    return { t, ok: n >= fr, fr };
+  }
+  const label = w => [w.producteur, w.cuvee, w.appellation, w.millesime].filter(Boolean).join(' — ') + (w.format && !/^bouteille/i.test(w.format) ? ` (${w.format})` : '');
+  const lignesOf = items => items.map(({ w, qty }) => ({ id: w.id, qty, label: label(w), prixAchat: w.prixAchat ?? null }));
+  function mailFor(nom, lignes, note) {
+    const n = lignes.reduce((s, l) => s + l.qty, 0);
+    const txt = lignes.map(l => `- ${l.qty} × ${l.label}`).join('\n') + (note ? `\n\nRemarque : ${note}` : '');
+    const body = (cfg(nom).modele || DEF_MODELE).replace('{lignes}', txt).replace('{bouteilles}', n).replace('{fournisseur}', nom)
+      .replace('{contact}', cfg(nom).contact || '').replace('{date}', new Date().toLocaleDateString('fr-FR'));
+    const subject = `Commande Les Papa — ${new Date().toLocaleDateString('fr-FR')} — ${n} bt`;
+    return { subject, body, to: cfg(nom).email || '' };
+  }
+
+  /* ---------- interface ---------- */
+  const toast = t => { const el = $('#toast'); if (!el) return; el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, 2800) };
+  function badge() { const n = Object.values(cart).reduce((s, v) => s + (v > 0 ? v : 0), 0); const b = $('#cmdBtn'); if (b) b.querySelector('span').textContent = n ? ` (${n})` : '' }
+
+  function mount() {
+    const top = $('header.top #addBtn'); if (!top || $('#cmdBtn')) return;
+    const btn = document.createElement('button');
+    btn.className = 'btn'; btn.id = 'cmdBtn'; btn.type = 'button'; btn.innerHTML = 'Commande<span></span>';
+    top.before(btn); btn.addEventListener('click', open);
+    const ov = document.createElement('div');
+    ov.className = 'cmd-ov'; ov.id = 'cmdOv'; ov.hidden = true;
+    ov.innerHTML = `<section class="cmd" role="dialog" aria-modal="true" aria-labelledby="cmdT">
+      <header><h2 id="cmdT">Mode commande</h2>
+        <div class="cmd-tabs" role="tablist">
+          <button type="button" data-v="panier" role="tab">Panier</button>
+          <button type="button" data-v="histo" role="tab">Historique</button>
+          <button type="button" data-v="reglages" role="tab">Fournisseurs</button>
+        </div>
+        <button class="btn ghost" type="button" id="cmdClose" aria-label="Fermer">✕</button></header>
+      <div class="cmd-info" id="cmdInfo" hidden></div>
+      <div class="cmd-body" id="cmdBody"></div></section>`;
+    document.body.appendChild(ov);
+    ov.addEventListener('click', onClick); ov.addEventListener('input', onInput); ov.addEventListener('change', onChange);
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !ov.hidden) close() });
+    badge();
+  }
+  async function open() { await load(); $('#cmdOv').hidden = false; document.body.style.overflow = 'hidden'; draw() }
+  function close() { $('#cmdOv').hidden = true; document.body.style.overflow = '' }
+
+  function draw() {
+    document.querySelectorAll('.cmd-tabs [data-v]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.v === view)));
+    const info = $('#cmdInfo');
+    info.hidden = db; info.textContent = 'Les commandes sont gardées sur cet appareil uniquement, en attendant le script SQL « migration-commandes.sql ».';
+    $('#cmdBody').innerHTML = view === 'panier' ? drawPanier() : view === 'histo' ? drawHisto() : drawReglages();
+  }
+
+  function drawPanier() {
+    const fs = [...new Set(wines().map(fOf))].sort(byF);
+    const ql = q.toLowerCase();
+    const list = wines().filter(w => (!fF || fOf(w) === fF) && (!onlyCarte || w.actif) &&
+      (!ql || [w.producteur, w.cuvee, w.appellation, w.fournisseur, w.millesime, w.region].join(' ').toLowerCase().includes(ql)))
+      .sort((a, b) => byF(fOf(a), fOf(b)) || (a.producteur || '').localeCompare(b.producteur || '', 'fr'));
+    const rows = list.slice(0, 250).map(w => {
+      const n = cart[w.id] || 0;
+      return `<li class="${n ? 'in' : ''}"><div class="nm"><b>${esc([w.producteur, w.cuvee].filter(Boolean).join(' · '))}</b>
+        <small>${esc([w.appellation, w.millesime, w.format].filter(Boolean).join(' · '))}${w.actif ? '' : ' · <em>hors carte</em>'}</small>
+        <small class="fo">${esc(fOf(w))}${w.prixAchat != null ? ' · ' + eur(w.prixAchat) + ' HT' : ''}</small></div>
+        <div class="qty"><button type="button" data-q="${esc(w.id)}" data-d="-1" aria-label="Retirer une bouteille">−</button>
+        <input inputmode="numeric" data-qi="${esc(w.id)}" value="${n || ''}" placeholder="0" aria-label="Quantité">
+        <button type="button" data-q="${esc(w.id)}" data-d="1" aria-label="Ajouter une bouteille">+</button>
+        <button type="button" class="six" data-q="${esc(w.id)}" data-d="6" aria-label="Ajouter un carton de 6">+6</button></div></li>`;
+    }).join('');
+    const gs = groups();
+    const cartH = gs.length ? gs.map(([nom, items]) => {
+      const n = items.reduce((s, i) => s + i.qty, 0);
+      const tot = items.every(i => i.w.prixAchat != null) ? items.reduce((s, i) => s + i.qty * i.w.prixAchat, 0) : null;
+      const p = palierTxt(nom, n), c = cfg(nom);
+      return `<article class="cg"><header><h3>${esc(nom)}</h3><span class="n">${n} bt</span></header>
+        <ul>${items.map(({ w, qty }) => `<li><span>${qty} ×</span> ${esc(label(w))}</li>`).join('')}</ul>
+        <p class="pal ${p.ok ? 'ok' : 'warn'}">${p.ok ? '' : `Franco non atteint (${p.fr} bt) · `}${esc(p.t)}${tot != null ? ` · ≈ ${eur(tot)} HT` : ''}</p>
+        <label class="f">Remarque pour ce fournisseur<input data-note="${esc(nom)}" value="${esc(notes[nom] || '')}" placeholder="ex. livraison mardi, remplacer si rupture…"></label>
+        ${c.email ? `<p class="to">À : ${esc(c.email)}</p>` : `<p class="to warn">Pas d’adresse e-mail : ajoutez-la dans l’onglet Fournisseurs (ou saisissez-la dans votre messagerie).</p>`}
+        <div class="acts"><button class="btn primary" type="button" data-mail="${esc(nom)}">Préparer le mail</button>
+          <button class="btn" type="button" data-copy="${esc(nom)}">Copier le texte</button>
+          <button class="btn ghost" type="button" data-empty="${esc(nom)}">Vider</button></div></article>`;
+    }).join('') : '<div class="empty">Panier vide. Ajoutez des bouteilles avec + ou +6 dans la liste.</div>';
+    return `<div class="cmd-grid"><div class="cmd-list">
+      <div class="cmd-filters"><input type="search" id="cmdQ" placeholder="Rechercher un vin, un producteur…" value="${esc(q)}" aria-label="Rechercher">
+        <select id="cmdF" aria-label="Fournisseur"><option value="">Tous les fournisseurs</option>${fs.map(f => `<option${f === fF ? ' selected' : ''}>${esc(f)}</option>`).join('')}</select>
+        <label class="chk"><input type="checkbox" id="cmdOnly"${onlyCarte ? ' checked' : ''}> Sur la carte seulement</label>
+        <button class="btn" type="button" id="cmdLast">Reprendre la dernière commande</button></div>
+      <ul class="cmd-wines">${rows || '<li class="empty">Aucun vin trouvé.</li>'}</ul>
+      ${list.length > 250 ? '<p class="muted">250 premiers résultats : affinez la recherche.</p>' : ''}</div>
+      <aside class="cmd-cart"><h3 class="ct">Panier par fournisseur</h3>${cartH}</aside></div>`;
+  }
+
+  function drawHisto() {
+    if (!hist.length) return '<div class="empty">Aucune commande enregistrée. Une commande est ajoutée ici dès que vous préparez son mail.</div>';
+    const ST = ['brouillon', 'envoyée', 'reçue', 'annulée'];
+    return `<ul class="cmd-hist">${hist.map(h => {
+      const ls_ = h.lignes || [], n = ls_.reduce((s, l) => s + (l.qty || 0), 0);
+      return `<li><div><b>${esc(h.fournisseur)}</b> · ${n} bt · ${h.cree_le ? new Date(h.cree_le).toLocaleDateString('fr-FR') : 'aujourd’hui'}
+        <small>${esc(ls_.map(l => `${l.qty} × ${l.label}`).join(' ; '))}</small>${h.note ? `<small><em>${esc(h.note)}</em></small>` : ''}</div>
+        <div class="acts"><select data-st="${esc(h.id)}" aria-label="Statut">${ST.map(s => `<option${s === h.statut ? ' selected' : ''}>${s}</option>`).join('')}</select>
+        <button class="btn" type="button" data-dup="${esc(h.id)}">Remettre au panier</button></div></li>`;
+    }).join('')}</ul>`;
+  }
+
+  function drawReglages() {
+    const noms = [...new Set([...wines().map(fOf), ...Object.keys(fourn)])].filter(n => n !== SANS).sort((a, b) => a.localeCompare(b, 'fr'));
+    return `<p class="muted">Pour chaque fournisseur : adresse de commande, paliers de prix (en bouteilles) et franco. Le modèle de mail accepte {lignes}, {bouteilles}, {contact}, {fournisseur}, {date}.</p>
+      <div class="cmd-sets">${noms.map(nom => {
+        const c = cfg(nom);
+        return `<details class="set"><summary><b>${esc(nom)}</b> <small>${esc(c.email || 'pas d’e-mail')}</small></summary>
+          <div class="sf"><label class="f">E-mail de commande<input type="email" data-set="${esc(nom)}" data-k="email" value="${esc(c.email || '')}"></label>
+          <label class="f">Contact<input data-set="${esc(nom)}" data-k="contact" value="${esc(c.contact || '')}" placeholder="Prénom du commercial"></label>
+          <label class="f">Franco (bt)<input inputmode="numeric" data-set="${esc(nom)}" data-k="franco" value="${esc(c.franco ?? 24)}"></label>
+          <label class="f">Paliers (bt)<input data-set="${esc(nom)}" data-k="paliers" value="${esc(paliers(nom).join(', '))}"></label>
+          <label class="f wide">Modèle de mail<textarea rows="8" data-set="${esc(nom)}" data-k="modele">${esc(c.modele || DEF_MODELE)}</textarea></label></div></details>`;
+      }).join('')}</div>`;
+  }
+
+  /* ---------- actions ---------- */
+  function setQty(id, n) { n = Math.max(0, Math.round(Number(n) || 0)); if (n) cart[id] = n; else delete cart[id]; persistCart() }
+  async function onClick(e) {
+    const t = e.target.closest('button'); if (!t) { if (e.target.id === 'cmdOv') close(); return }
+    if (t.id === 'cmdClose') return close();
+    if (t.dataset.v) { view = t.dataset.v; return draw() }
+    if (t.dataset.q) { setQty(t.dataset.q, (cart[t.dataset.q] || 0) + Number(t.dataset.d)); return draw() }
+    if (t.id === 'cmdLast') {
+      const h = hist[0]; if (!h) return toast('Aucune commande précédente');
+      return dup(h);
+    }
+    if (t.dataset.empty) { for (const [nom, items] of groups()) if (nom === t.dataset.empty) items.forEach(i => delete cart[i.w.id]); persistCart(); return draw() }
+    const nom = t.dataset.mail || t.dataset.copy;
+    if (nom) {
+      const g = groups().find(x => x[0] === nom); if (!g) return;
+      const lignes = lignesOf(g[1]), m = mailFor(nom, lignes, notes[nom]);
+      if (t.dataset.copy) {
+        try { await navigator.clipboard.writeText(`Objet : ${m.subject}\n\n${m.body}`); toast('Texte copié') } catch (err) { toast('Copie impossible sur ce navigateur') }
+        return;
+      }
+      const ok = await saveCmd({ fournisseur: nom, lignes, statut: 'brouillon', note: notes[nom] || null });
+      location.href = `mailto:${encodeURIComponent(m.to)}?subject=${encodeURIComponent(m.subject)}&body=${encodeURIComponent(m.body.replace(/\n/g, '\r\n'))}`;
+      if (ok) {
+        g[1].forEach(i => delete cart[i.w.id]); delete notes[nom]; ls.set('notes', notes); persistCart();
+        toast('Brouillon ouvert dans votre messagerie. Commande ajoutée à l’historique.'); draw();
+      }
+      return;
+    }
+    if (t.dataset.dup) { const h = hist.find(x => String(x.id) === t.dataset.dup); if (h) dup(h) }
+  }
+  function dup(h) {
+    let miss = 0;
+    (h.lignes || []).forEach(l => { if (state.wines.has(l.id)) cart[l.id] = (cart[l.id] || 0) + l.qty; else miss++ });
+    persistCart(); view = 'panier'; draw();
+    toast(miss ? `${miss} vin(s) introuvable(s) dans la cave` : 'Commande remise au panier');
+  }
+  function onInput(e) {
+    const t = e.target;
+    if (t.id === 'cmdQ') { q = t.value; const pos = t.selectionStart; draw(); const n = $('#cmdQ'); n.focus(); n.setSelectionRange(pos, pos); return }
+    if (t.dataset.note) { notes[t.dataset.note] = t.value; ls.set('notes', notes) }
+  }
+  async function onChange(e) {
+    const t = e.target;
+    if (t.id === 'cmdF') { fF = t.value; return draw() }
+    if (t.id === 'cmdOnly') { onlyCarte = t.checked; return draw() }
+    if (t.dataset.qi) { setQty(t.dataset.qi, t.value); return draw() }
+    if (t.dataset.st) { await setStatut(t.dataset.st, t.value); toast('Statut mis à jour'); return }
+    if (t.dataset.set) {
+      const k = t.dataset.k; let v = t.value.trim();
+      if (k === 'franco') v = v === '' ? null : Math.max(0, parseInt(v, 10) || 0);
+      if (k === 'paliers') v = v.split(/[^\d]+/).map(Number).filter(n => n > 0).sort((a, b) => a - b);
+      await saveFourn(t.dataset.set, { [k]: v }); toast('Réglage enregistré');
+    }
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
+})();
