@@ -1,0 +1,61 @@
+# Chaque jour : lit la carte publiée dans Supabase (ce qui empêche la mise en pause
+# de l'offre gratuite) et en garde une copie datée dans le dossier « sauvegardes ».
+# Seule la carte publiée est lue, avec la clé publique de config.js : aucun prix
+# d'achat, stock ou note interne n'est concerné.
+name: Carte quotidienne
+
+on:
+  schedule:
+    - cron: "17 4 * * *"   # chaque jour vers 5 h 17 (heure de Paris, hiver)
+  workflow_dispatch:         # bouton « Run workflow » pour un lancement manuel
+
+permissions:
+  contents: write
+
+concurrency:
+  group: carte-quotidienne
+  cancel-in-progress: false
+
+jobs:
+  carte:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Lire la carte publiée (maintient Supabase actif)
+        run: |
+          set -euo pipefail
+          URL=$(grep -oE 'https://[a-z0-9]+\.supabase\.co' config.js | head -1)
+          KEY=$(grep -oE 'sb_publishable_[A-Za-z0-9_-]+|eyJ[A-Za-z0-9._-]+' config.js | head -1)
+          test -n "$URL" && test -n "$KEY"
+          ok=0
+          for essai in 1 2 3; do
+            if curl -fsS --max-time 30 -H "apikey: $KEY" -o /tmp/carte.json \
+                 "$URL/rest/v1/publications?select=id,publie_le,publie_par,donnees&order=id.desc&limit=1"; then
+              ok=1; break
+            fi
+            echo "Échec de lecture, nouvel essai dans 60 s"; sleep 60
+          done
+          test "$ok" = 1
+          python3 - <<'PY'
+          import json
+          d = json.load(open('/tmp/carte.json'))
+          assert d and d[0]['donnees']['vins'], 'La carte publiée est vide ou illisible'
+          print('Version publiée n°', d[0]['id'], 'du', d[0]['publie_le'], ':', len(d[0]['donnees']['vins']), 'vins')
+          PY
+
+      - name: Enregistrer la sauvegarde
+        run: |
+          set -euo pipefail
+          mkdir -p sauvegardes
+          python3 -c "import json;json.dump(json.load(open('/tmp/carte.json'))[0],open('sauvegardes/derniere.json','w'),ensure_ascii=False,indent=1)"
+          cp sauvegardes/derniere.json "sauvegardes/carte-$(date -u +%Y-%m-%d).json"
+          # on garde les 90 dernières copies quotidiennes
+          ls sauvegardes/carte-*.json | sort | head -n -90 | xargs -r rm -f
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A sauvegardes
+          if git diff --cached --quiet; then echo "Rien de nouveau"; exit 0; fi
+          git commit -m "Sauvegarde quotidienne de la carte publiée ($(date -u +%Y-%m-%d))"
+          git push
