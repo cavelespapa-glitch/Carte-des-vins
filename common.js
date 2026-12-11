@@ -96,7 +96,7 @@
     }
     for (const l of bySec.values()) l.sort((a, b) => (a.ordre ?? 0) - (b.ordre ?? 0));
 
-    let h = `<div class="cv"><div class="house">${esc(C.nomCave || 'Cave')}</div><h1>La cave</h1><div class="sig">Pensée par des amis, pour des amis</div></div>`;
+    let h = `<div class="cv"><img class="logo" src="logo-papa.png" alt="Les Papa" width="285" height="420"><div class="house">${esc(C.nomCave || 'Cave')}</div><h1>La cave</h1><div class="sig">Pensée par des amis, pour des amis</div></div>`;
 
     // Le choix des Papa (coups de cœur), en tête de carte (écran uniquement)
     const cdc = secs.flatMap(s => (bySec.get(s.id) || []).filter(w => w.coupDeCoeur).map(w => ({ w, s })));
