@@ -75,7 +75,7 @@
     const ap = [w.appellation, (w.sousSection && w.region) ? w.region : ''].filter(Boolean).join(' · ');
     const fmt = /magnum/i.test(w.format || '') && !/magnum/i.test(s.nom) ? ' · Magnum' : '';
     const nm = `<b>${esc(w.producteur || w.cuvee)}</b>${w.producteur && w.cuvee ? ` <span class="cu">${esc(w.cuvee)}</span>` : ''}`;
-    const cdc = w.coupDeCoeur ? `<span class="cdc" title="Coup de cœur du sommelier">Coup de cœur</span>` : '';
+    const cdc = w.coupDeCoeur ? `<span class="cdc" title="Le choix des Papa">Choix des Papa</span>` : '';
     const name = opt.interactive && hasDetails(w)
       ? `<button type="button" class="t more" data-vin="${esc(w.id)}" aria-haspopup="dialog">${nm}<span class="plus" aria-hidden="true">+</span></button>`
       : `<span class="t">${nm}</span>`;
@@ -96,12 +96,12 @@
     }
     for (const l of bySec.values()) l.sort((a, b) => (a.ordre ?? 0) - (b.ordre ?? 0));
 
-    let h = `<div class="cv"><div class="house">${esc(C.nomCave || 'Cave')}</div><h1>Carte des vins</h1><div class="orn">❦</div></div>`;
+    let h = `<div class="cv"><div class="house">${esc(C.nomCave || 'Cave')}</div><h1>La cave</h1><div class="sig">Pensée par des amis, pour des amis</div></div>`;
 
-    // Coups de cœur du sommelier, en tête de carte (écran uniquement)
+    // Le choix des Papa (coups de cœur), en tête de carte (écran uniquement)
     const cdc = secs.flatMap(s => (bySec.get(s.id) || []).filter(w => w.coupDeCoeur).map(w => ({ w, s })));
     if (cdc.length) {
-      h += `<section class="cdc-block" aria-labelledby="cdcTitre"><h2 id="cdcTitre">Les coups de cœur du sommelier</h2><ul>`;
+      h += `<section class="cdc-block" aria-labelledby="cdcTitre"><h2 id="cdcTitre">Le choix des Papa</h2><ul>`;
       for (const { w, s } of cdc) {
         const accroche = w.description || w.degustation || '';
         h += `<li>${opt.interactive && hasDetails(w) ? `<button type="button" class="cdc-card" data-vin="${esc(w.id)}" aria-haspopup="dialog">` : '<div class="cdc-card">'}
@@ -122,7 +122,7 @@
       const groups = []; const idx = {};
       for (const w of list) { const k = w.sousSection || w.region || ''; if (!(k in idx)) { idx[k] = groups.length; groups.push({ k, items: [] }); } groups[idx[k]].items.push(w); }
       h += `<section class="csec" id="sec-${esc(s.id)}"><h2>${esc(titreSection(s.nom))}</h2>
-        <div class="cols colhead"><span></span><span${opt.mil ? ' data-court="Mill."' : ''}>${opt.mil ? 'Millésime' : ''}</span><span>Sur place</span><span class="out">À emporter</span></div>`;
+        <div class="cols colhead"><span></span><span${opt.mil ? ' data-court="Mill."' : ''}>${opt.mil ? 'Millésime' : ''}</span><span>Sur place</span><span class="out">Prix cave</span></div>`;
       for (const g of groups) {
         h += `<div class="grp">${g.k ? `<h3>${esc(g.k)}</h3>` : ''}`;
         for (const w of g.items) h += wineLine(w, s, opt);
@@ -131,7 +131,7 @@
       h += `</section>`;
     }
     if (!any) h += `<p class="emptycarte">La carte est en cours de préparation.</p>`;
-    h += `<div class="foot">Prix en euros${opt.out ? ' · Le prix à emporter s’entend hors droit de bouchon' : ''}${opt.interactive && carte.vins.some(hasDetails) ? '<span class="screen-only"> · Touchez un vin marqué + pour découvrir sa fiche</span>' : ''}</div>`;
+    h += `<div class="foot">Prix en euros${opt.out ? ' · Prix cave : prix de vente à emporter, hors droit de bouchon' : ''}${opt.interactive && carte.vins.some(hasDetails) ? '<span class="screen-only"> · Touchez un vin marqué + pour découvrir sa fiche</span>' : ''}</div>`;
     return h;
   }
 
@@ -142,12 +142,12 @@
     const meta = [w.couleur ? w.couleur.charAt(0).toUpperCase() + w.couleur.slice(1) : '', w.classification, opt.mil ? w.millesime : '', w.format].filter(Boolean);
     const bloc = (t, v) => v && String(v).trim() ? `<div class="fb"><h3>${t}</h3><p>${esc(v)}</p></div>` : '';
     const c = cave(w);
-    return `<p class="f-sec">${esc(titreSection(s ? s.nom : ''))}${w.coupDeCoeur ? ' · <span class="cdc">Coup de cœur du sommelier</span>' : ''}</p>
+    return `<p class="f-sec">${esc(titreSection(s ? s.nom : ''))}${w.coupDeCoeur ? ' · <span class="cdc">Le choix des Papa</span>' : ''}</p>
       <h2 id="ficheTitre">${esc(w.producteur || w.cuvee)}${w.producteur && w.cuvee ? `<span>${esc(w.cuvee)}</span>` : ''}</h2>
       ${lieu ? `<p class="f-lieu">${esc(lieu)}</p>` : ''}
       ${meta.length ? `<p class="f-meta">${meta.map(esc).join(' · ')}</p>` : ''}
       ${bloc('Cépages', w.cepages)}${bloc('Le vin', w.description)}${bloc('À la dégustation', w.degustation)}${bloc('Accords', w.accords)}
-      <dl class="f-prix"><div><dt>Sur place</dt><dd>${priceTxt(w.prixTable)} €</dd></div>${opt.out && c != null ? `<div><dt>À emporter</dt><dd>${priceTxt(c)} €</dd></div>` : ''}</dl>`;
+      <dl class="f-prix"><div><dt>Sur place</dt><dd>${priceTxt(w.prixTable)} €</dd></div>${opt.out && c != null ? `<div><dt>Prix cave</dt><dd>${priceTxt(c)} €</dd></div>` : ''}</dl>`;
   }
 
   window.Cave = { C, sb, configured, state, esc, loadAll, live, loadPublished, loadPreview, livePublished, sortedIn, cave, priceTxt, carteHTML, ficheHTML, hasDetails, nomVin, titreSection, NUMF, COULEURS };

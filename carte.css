@@ -1,23 +1,24 @@
-/* Mise en page de la carte (écran + impression) */
-.carte{--c-ink:#2a1f23;--c-soft:#7a6a70;--c-acc:#6e1a34;--c-rule:#d9cfd2;font-family:"Jost",ui-sans-serif,system-ui,sans-serif;color:var(--c-ink);font-size:14px;line-height:1.35}
+/* Mise en page de la carte (écran + impression)
+   Identité Les Papa : écran « nuit » (noir #111111, or #E5B200, crème #F5EFE4),
+   impression claire (encre noire, or foncé #8A6C00). Titres Fraunces, texte Montserrat. */
+.carte{--c-ink:#F5EFE4;--c-soft:#b3aa9c;--c-acc:#E5B200;--c-rule:rgba(245,239,228,.18);--c-card:#1b1a18;font-family:"Montserrat",ui-sans-serif,system-ui,sans-serif;color:var(--c-ink);font-size:14px;line-height:1.35}
 .carte .cv{text-align:center;padding-bottom:28px;margin-bottom:8px}
 .carte .cv .house{letter-spacing:.42em;text-transform:uppercase;font-size:12px;color:var(--c-acc)}
-.carte .cv h1{font-family:"Cormorant Garamond",Georgia,serif;font-weight:500;font-size:clamp(40px,8vw,60px);line-height:1;margin:12px 0 10px;color:var(--c-ink);letter-spacing:-.01em}
-.carte .cv .orn{display:flex;align-items:center;gap:14px;justify-content:center;color:var(--c-acc)}
-.carte .cv .orn::before,.carte .cv .orn::after{content:"";height:1px;width:64px;background:var(--c-acc);opacity:.5}
+.carte .cv h1{font-family:"Fraunces",Georgia,serif;font-weight:500;font-size:clamp(44px,9vw,64px);line-height:1;margin:14px 0 10px;color:var(--c-acc);letter-spacing:-.01em}
+.carte .cv .sig{font-size:13px;font-weight:300;letter-spacing:.04em;color:var(--c-soft)}
 .carte .cols{display:grid;grid-template-columns:minmax(0,1fr) 4.6em 4.8em 5em;column-gap:.6em;align-items:baseline}
 .carte .csec{margin-top:40px}
-.carte .csec>h2{font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-weight:500;font-size:30px;color:var(--c-acc);text-align:center;margin:0 0 4px}
+.carte .csec>h2{font-family:"Fraunces",Georgia,serif;font-weight:500;font-size:28px;color:var(--c-acc);text-align:center;margin:0 0 4px}
 .carte .csec .colhead{font-size:9px;letter-spacing:.06em;line-height:1.25;align-items:end;text-transform:uppercase;color:var(--c-soft);border-bottom:1px solid var(--c-rule);padding-bottom:6px;margin-bottom:4px}
 .carte .csec .colhead span{text-align:right}
 .carte .grp{margin-top:16px}
-.carte .grp h3{font-family:"Jost",sans-serif;font-weight:500;font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--c-acc);margin:0 0 6px}
+.carte .grp h3{font-family:"Montserrat",sans-serif;font-weight:500;font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--c-acc);margin:0 0 6px}
 .carte .wl{padding:4px 0;break-inside:avoid}
 .carte .wl .nm{display:flex;align-items:baseline;min-width:0}
 .carte .wl .nm .t{flex:0 1 auto;min-width:0}
 .carte .wl .nm::after{content:"";flex:1 1 1em;min-width:1em;border-bottom:1px dotted var(--c-rule);margin:0 0 .25em .5em}
 .carte .wl b{font-weight:500}
-.carte .wl .cu{font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-size:1.12em}
+.carte .wl .cu{font-family:"Fraunces",Georgia,serif;font-style:italic;font-size:1.02em}
 .carte .wl .ap{grid-column:1/2;font-size:11.5px;color:var(--c-soft);margin-top:1px}
 .carte .wl .mi,.carte .wl .pr{text-align:right;font-variant-numeric:tabular-nums lining-nums}
 .carte .wl .mi{color:var(--c-soft);font-size:12.5px}
@@ -36,22 +37,22 @@
 .carte .plus{display:inline-block;margin-left:.4em;font-size:.82em;color:var(--c-acc);opacity:.7;transform:translateY(-.05em)}
 .carte .cdc{display:inline-block;margin-left:.6em;font-size:8.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--c-acc);border:1px solid color-mix(in srgb,var(--c-acc) 45%,transparent);border-radius:99px;padding:1px 6px 0;white-space:nowrap;vertical-align:.1em}
 .carte .cdc-block{margin:8px 0 12px;padding:26px 0 6px;border-top:1px solid var(--c-rule)}
-.carte .cdc-block h2{font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-weight:500;font-size:24px;color:var(--c-acc);text-align:center;margin:0 0 16px}
+.carte .cdc-block h2{font-family:"Fraunces",Georgia,serif;font-weight:500;font-size:24px;color:var(--c-acc);text-align:center;margin:0 0 16px}
 .carte .cdc-block ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
-.carte .cdc-card{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:3px;height:100%;padding:14px 16px 12px;border:1px solid var(--c-rule);border-radius:3px;background:#fffaf8;transition:border-color .2s,transform .2s}
+.carte .cdc-card{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:3px;height:100%;padding:14px 16px 12px;border:1px solid var(--c-rule);border-radius:3px;background:var(--c-card);transition:border-color .2s,transform .2s}
 button.cdc-card{cursor:pointer}
 button.cdc-card:hover{border-color:var(--c-acc);transform:translateY(-1px)}
 button.cdc-card:focus-visible{outline:1px solid var(--c-acc);outline-offset:2px}
 .carte .cdc-sec{font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--c-acc)}
 .carte .cdc-nm{font-size:15px;line-height:1.25}
 .carte .cdc-nm b{font-weight:500}
-.carte .cdc-nm i{font-family:"Cormorant Garamond",Georgia,serif;font-size:1.12em}
+.carte .cdc-nm i{font-family:"Fraunces",Georgia,serif;font-size:1.02em}
 .carte .cdc-ap{font-size:11.5px;color:var(--c-soft)}
-.carte .cdc-txt{font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-size:15px;line-height:1.3;color:var(--c-ink);margin-top:6px}
+.carte .cdc-txt{font-family:"Fraunces",Georgia,serif;font-style:italic;font-size:14px;line-height:1.35;color:var(--c-ink);margin-top:6px}
 .carte .cdc-pr{margin-top:auto;padding-top:8px;font-size:13px;font-variant-numeric:tabular-nums}
 
-dialog.fiche{--c-ink:#2a1f23;--c-soft:#7a6a70;--c-acc:#6e1a34;--c-rule:#d9cfd2;border:0;padding:0;margin:auto;width:min(560px,100% - 24px);max-height:min(88vh,100% - 24px);border-radius:4px;background:#fffdfb;color:var(--c-ink);font-family:"Jost",system-ui,sans-serif;box-shadow:0 24px 80px rgba(20,10,15,.35)}
-dialog.fiche::backdrop{background:rgba(30,16,22,.5)}
+dialog.fiche{--c-ink:#F5EFE4;--c-soft:#b3aa9c;--c-acc:#E5B200;--c-rule:rgba(245,239,228,.18);border:0;padding:0;margin:auto;width:min(560px,100% - 24px);max-height:min(88vh,100% - 24px);border-radius:4px;background:#1b1a18;color:var(--c-ink);font-family:"Montserrat",system-ui,sans-serif;box-shadow:0 24px 80px rgba(0,0,0,.6);border:1px solid rgba(229,178,0,.35)}
+dialog.fiche::backdrop{background:rgba(0,0,0,.7)}
 dialog.fiche[open]{animation:ficheIn .22s ease-out}
 dialog.fiche[open]::backdrop{animation:fondIn .22s ease-out}
 @keyframes ficheIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
@@ -59,11 +60,11 @@ dialog.fiche[open]::backdrop{animation:fondIn .22s ease-out}
 @media (prefers-reduced-motion:reduce){dialog.fiche[open],dialog.fiche[open]::backdrop{animation:none}.carte .cdc-card{transition:none}}
 .fiche .fiche-in{padding:36px clamp(22px,6vw,44px) 28px;overflow:auto;max-height:inherit;box-sizing:border-box}
 .fiche .fermer{position:absolute;top:10px;right:10px;width:40px;height:40px;border:0;background:none;font-size:22px;line-height:1;color:var(--c-soft);cursor:pointer;border-radius:50%}
-.fiche .fermer:hover{color:var(--c-acc);background:#f6eef0}
+.fiche .fermer:hover{color:var(--c-acc);background:rgba(229,178,0,.1)}
 .fiche .fermer:focus-visible{outline:1px solid var(--c-acc)}
 .fiche .f-sec{margin:0 0 10px;font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--c-acc)}
 .fiche .f-sec .cdc{font:inherit;letter-spacing:inherit;border:0;padding:0}
-.fiche h2{font-family:"Cormorant Garamond",Georgia,serif;font-weight:500;font-size:32px;line-height:1.05;margin:0 0 8px}
+.fiche h2{font-family:"Fraunces",Georgia,serif;font-weight:500;font-size:30px;line-height:1.05;margin:0 0 8px}
 .fiche h2 span{display:block;font-style:italic;font-size:.78em;color:var(--c-acc);margin-top:4px}
 .fiche .f-lieu{margin:0;font-size:13px;color:var(--c-soft)}
 .fiche .f-meta{margin:4px 0 0;font-size:12px;color:var(--c-soft);letter-spacing:.03em}
@@ -76,6 +77,8 @@ dialog.fiche[open]::backdrop{animation:fondIn .22s ease-out}
 .fiche .f-prix dd{margin:0;font-size:20px;font-variant-numeric:tabular-nums}
 
 @media print{
+  .carte{--c-ink:#111111;--c-soft:#5e5850;--c-acc:#8A6C00;--c-rule:#d8cfbf}
+  .carte .cv h1{color:var(--c-ink)}
   .carte .cdc-block,.carte .plus,.carte .screen-only,dialog.fiche{display:none!important}
   .carte .wl .nm .t.more{cursor:auto}
 }
