@@ -1,7 +1,7 @@
 {
- "id": 1,
- "publie_le": "2026-12-11T02:12:50.599767+00:00",
- "publie_par": "migration v3",
+ "id": 2,
+ "publie_le": "2026-12-11T15:56:46.825206+00:00",
+ "publie_par": "cavelespapa@gmail.com",
  "donnees": {
   "vins": [
    {
@@ -1733,7 +1733,7 @@
     "section": "s1",
     "millesime": "",
     "prixTable": 21.0,
-    "producteur": "Mickael Delanoue",
+    "producteur": "Mickael Delanque",
     "appellation": "St Nicolas de Bourgueil AOC",
     "coupDeCoeur": false,
     "degustation": null,
