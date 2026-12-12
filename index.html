@@ -9,7 +9,7 @@
 <link rel="icon" type="image/png" href="logo-papa.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,400&family=Montserrat:wght@300;400;500&display=swap">
-<link rel="stylesheet" href="carte.css?v=8">
+<link rel="stylesheet" href="carte.css?v=9">
 <style>
   [hidden]{display:none!important}
   html{background:#111111;color-scheme:dark}
@@ -82,12 +82,26 @@
   document.getElementById('ficheFermer').onclick=()=>fiche.close();
   /* Cartes des vignobles */
   const cdlg=document.getElementById('carteDlg'),cimg=document.getElementById('carteImg'),cscroll=document.getElementById('carteScroll');
-  const zoom=(on,e)=>{const r=cscroll.getBoundingClientRect();const fx=e?(e.clientX-r.left+cscroll.scrollLeft)/cimg.clientWidth:.5,fy=e?(e.clientY-r.top+cscroll.scrollTop)/cimg.clientHeight:.5;
-    cdlg.classList.toggle('zoom',on);document.getElementById('carteZoom').textContent=on?'Vue d’ensemble':'Zoom';
-    requestAnimationFrame(()=>{cscroll.scrollLeft=fx*cimg.clientWidth-cscroll.clientWidth/2;cscroll.scrollTop=fy*cimg.clientHeight-cscroll.clientHeight/2})};
-  const ouvrirCarte=k=>{if(!Cave.CARTES[k])return;document.getElementById('carteDlgT').textContent=Cave.CARTES[k];cimg.alt=Cave.CARTES[k];cimg.src='cartes/'+k+'.jpg';zoom(false);cdlg.showModal();cscroll.scrollTop=0;cscroll.scrollLeft=0};
+  // Carte : ajustée à l'écran (contain), zoom par pincement, double-tap / clic ou bouton
+  const RATIO=1800/2250;let sc=1,base=0;
+  const fitW=()=>Math.min(cscroll.clientWidth,cscroll.clientHeight*RATIO);
+  const setScale=(s,cx,cy)=>{s=Math.max(1,Math.min(5,s));const r=cscroll.getBoundingClientRect();
+    cx=cx==null?r.left+r.width/2:cx;cy=cy==null?r.top+r.height/2:cy;
+    const ir=cimg.getBoundingClientRect(),fx=ir.width?(cx-ir.left)/ir.width:.5,fy=ir.height?(cy-ir.top)/ir.height:.5;
+    sc=s;base=fitW();cimg.style.width=(base*sc)+'px';cdlg.classList.toggle('zoom',sc>1.01);
+    document.getElementById('carteZoom').textContent=sc>1.01?'Réduire':'Zoom';
+    const ir2=cimg.getBoundingClientRect();if(ir2.height)cscroll.scrollLeft+=(ir2.left+fx*ir2.width)-cx;if(ir2.height)cscroll.scrollTop+=(ir2.top+fy*ir2.height)-cy};
+  const zoom=(on,e)=>setScale(on?2.6:1,e&&e.clientX,e&&e.clientY);
+  addEventListener('resize',()=>{if(cdlg.open)setScale(sc)});
+  const pts=new Map();let pinch=null,moved=false;
+  cscroll.addEventListener('pointerdown',e=>{pts.set(e.pointerId,e);moved=false;if(pts.size===2){const[p,q]=[...pts.values()];pinch={d:Math.hypot(p.clientX-q.clientX,p.clientY-q.clientY),s:sc}}});
+  cscroll.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,e);if(pinch&&pts.size===2){e.preventDefault();moved=true;const[p,q]=[...pts.values()];
+    setScale(pinch.s*Math.hypot(p.clientX-q.clientX,p.clientY-q.clientY)/pinch.d,(p.clientX+q.clientX)/2,(p.clientY+q.clientY)/2)}});
+  const up=e=>{pts.delete(e.pointerId);if(pts.size<2)pinch=null};
+  ['pointerup','pointercancel','pointerleave'].forEach(t=>cscroll.addEventListener(t,up));
+  const ouvrirCarte=k=>{if(!Cave.CARTES[k])return;document.getElementById('carteDlgT').textContent=Cave.CARTES[k];cimg.alt=Cave.CARTES[k];cimg.src='cartes/'+k+'.jpg';cdlg.showModal();sc=1;setScale(1);cscroll.scrollTop=0;cscroll.scrollLeft=0};
   el.addEventListener('click',e=>{const b=e.target.closest('[data-carte]');if(b){e.preventDefault();ouvrirCarte(b.dataset.carte)}});
-  cimg.addEventListener('click',e=>zoom(!cdlg.classList.contains('zoom'),e));
+  cimg.addEventListener('click',e=>{if(!moved)zoom(sc<=1.01,e)});
   document.getElementById('carteZoom').onclick=()=>zoom(!cdlg.classList.contains('zoom'));
   document.getElementById('carteFermer').onclick=()=>cdlg.close();
   cdlg.addEventListener('click',e=>{if(e.target===cdlg)cdlg.close()});
