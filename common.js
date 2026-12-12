@@ -103,14 +103,18 @@
       <p>Chaque jour, le sommelier ouvre quelques crus sur la table centrale de la cave. Pour vous aider à choisir votre bouteille, demandez la dégustation en cave à votre serveur ou serveuse&nbsp;: le sommelier viendra vous y accompagner.</p></section>`;
 
     // Les vignobles de France : carte cliquable (écran uniquement)
+    // Ordre des cartes régionales : celui de leur première apparition dans la carte des vins
+    const regOrdre = [];
+    for (const sc of secs) for (const w of (bySec.get(sc.id) || [])) { const k = carteDe(w.region); if (k && k !== 'france' && !regOrdre.includes(k)) regOrdre.push(k) }
+    for (const k of ['bordelais', 'bourgogne', 'beaujolais', 'rhone']) if (!regOrdre.includes(k)) regOrdre.push(k);
     if (opt.interactive && carte.vins.some(w => w.actif !== false)) h += `<section class="vignobles" aria-labelledby="vignTitre"><h2 id="vignTitre">Les vignobles de France</h2>
-      <p>Touchez le Bordelais, la Bourgogne, le Beaujolais ou la vallée du Rhône pour ouvrir leur carte détaillée. Dans la carte des vins, le nom de ces régions ouvre aussi leur carte.</p>
+      <p>Touchez ${regOrdre.map(k => REG_ART[k]).join(', ').replace(/, ([^,]*)$/, ' ou $1')} pour ouvrir leur carte détaillée. Dans la carte des vins, le nom de ces régions ouvre aussi leur carte.</p>
       <div class="fr-map"><button type="button" class="fr-open" data-carte="france" aria-haspopup="dialog" aria-label="Agrandir la carte des vignobles de France"><img src="cartes/france-mini.jpg?v=${CARTES_V}" alt="Carte des vignobles de France" width="720" height="900" loading="lazy"></button>
       <button type="button" class="hot" data-carte="bordelais" aria-haspopup="dialog" aria-label="Carte du Bordelais" style="left:18%;top:61%;width:19%;height:11%"></button>
       <button type="button" class="hot" data-carte="bourgogne" aria-haspopup="dialog" aria-label="Carte de la Bourgogne" style="left:54%;top:45%;width:19%;height:11%"></button>
       <button type="button" class="hot" data-carte="rhone" aria-haspopup="dialog" aria-label="Carte de la vallée du Rhône" style="left:63%;top:61%;width:18%;height:15%"></button>
       <button type="button" class="hot" data-carte="beaujolais" aria-haspopup="dialog" aria-label="Carte du Beaujolais" style="left:51%;top:56%;width:12%;height:7%"></button></div>
-      <div class="reg-chips"><button type="button" data-carte="bordelais">Bordelais</button><button type="button" data-carte="bourgogne">Bourgogne</button><button type="button" data-carte="beaujolais">Beaujolais</button><button type="button" data-carte="rhone">Vallée du Rhône</button></div></section>`;
+      <div class="reg-chips">${regOrdre.map(k => `<button type="button" data-carte="${k}">${REG_COURT[k]}</button>`).join('')}</div></section>`;
 
     let any = false;
     for (const s of secs) {
@@ -138,6 +142,8 @@
   }
 
   // Cartes des vignobles (images dans cartes/) : région de la carte → carte à ouvrir
+  const REG_COURT = { bordelais: 'Bordelais', bourgogne: 'Bourgogne', beaujolais: 'Beaujolais', rhone: 'Vallée du Rhône' };
+  const REG_ART = { bordelais: 'le Bordelais', bourgogne: 'la Bourgogne', beaujolais: 'le Beaujolais', rhone: 'la vallée du Rhône' };
   const CARTES_V = '3'; // à augmenter quand une carte est refaite (force le rafraîchissement)
   const CARTES = { france: 'Les Vignobles de France', bordelais: 'Le Bordelais', bourgogne: 'La Bourgogne', rhone: 'La Vallée du Rhône', beaujolais: 'Le Beaujolais' };
   function carteDe(region) {
