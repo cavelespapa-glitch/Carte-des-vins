@@ -748,12 +748,16 @@ $('#dDelYes').onclick=async()=>{const id=editingId;if(await write(()=>sb.from('v
 $('#addBtn').onclick=()=>openDrawer(null);
 
 /* ---------- export CSV ---------- */
-$('#exportBtn').onclick=()=>{
+function csvText(){
   const head=['Actif','Section','Sous-section','Région','Appellation','Producteur','Cuvée','Millésime','Format','Prix sur table (€)','Droit de bouchon (€)','Prix cave à emporter (€)',"Prix d'achat (€)",'Fournisseur','Stock (bouteilles)',"Seuil d'alerte",'Note','Pays','Couleur','Classification','Cépages','Coup de cœur','Description','Notes de dégustation','Accords mets-vins'];
   const q=v=>{v=v==null?'':String(v);return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};const n=v=>v==null?'':String(v).replace('.',',');
   const lines=[head.join(';')];
   for(const s of sections())for(const [,w] of sortedIn(s.id))lines.push([w.actif?'Oui':'Non',s.nom,w.sousSection,w.region,w.appellation,w.producteur,w.cuvee,w.millesime,w.format,n(w.prixTable),n(w.droitBouchon),n(cave(w)),n(w.prixAchat),w.fournisseur,n(w.stock),n(w.seuil),w.note,w.pays,w.couleur,w.classification,w.cepages,w.coupDeCoeur?'Oui':'',w.description,w.degustation,w.accords].map(q).join(';'));
-  const url=URL.createObjectURL(new Blob(['﻿'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}));
+  return lines.join('\r\n');
+}
+window.__papaCSV=csvText;
+$('#exportBtn').onclick=()=>{
+  const url=URL.createObjectURL(new Blob(['﻿'+csvText()],{type:'text/csv;charset=utf-8'}));
   const a=document.createElement('a');a.href=url;a.download=`Cave Les Papa - Catalogue ${new Date().toISOString().slice(0,10)}.csv`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 };
 
@@ -852,5 +856,6 @@ async function start(){
 })();
 </script>
 <script src="commande.js?v=1"></script>
+<script src="export.js?v=1"></script>
 </body>
 </html>
