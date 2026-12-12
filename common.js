@@ -144,7 +144,7 @@
   // Cartes des vignobles (images dans cartes/) : région de la carte → carte à ouvrir
   const REG_COURT = { bordelais: 'Bordelais', bourgogne: 'Bourgogne', beaujolais: 'Beaujolais', rhone: 'Vallée du Rhône' };
   const REG_ART = { bordelais: 'le Bordelais', bourgogne: 'la Bourgogne', beaujolais: 'le Beaujolais', rhone: 'la vallée du Rhône' };
-  const CARTES_V = '3'; // à augmenter quand une carte est refaite (force le rafraîchissement)
+  const CARTES_V = '4'; // à augmenter quand une carte est refaite (force le rafraîchissement)
   const CARTES = { france: 'Les Vignobles de France', bordelais: 'Le Bordelais', bourgogne: 'La Bourgogne', rhone: 'La Vallée du Rhône', beaujolais: 'Le Beaujolais' };
   function carteDe(region) {
     const r = String(region || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
