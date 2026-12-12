@@ -78,7 +78,7 @@ dialog.fiche[open]::backdrop{animation:fondIn .22s ease-out}
 .fiche .f-prix dd{margin:0;font-size:20px;font-variant-numeric:tabular-nums}
 
 /* Dégustation en cave (haut de carte) */
-.carte .degust{margin:6px auto 28px;max-width:34em;padding:18px 0 20px;border-top:1px solid var(--c-rule);border-bottom:1px solid var(--c-rule);text-align:center}
+.carte .degust{margin:6px auto 34px;max-width:34em;padding:22px clamp(18px,5vw,34px) 22px;border:1px solid var(--c-acc);border-radius:4px;text-align:center;background:radial-gradient(120% 90% at 50% 0%,color-mix(in srgb,var(--c-acc) 12%,transparent),transparent 70%)}
 .carte .degust h2{font-family:"Fraunces",Georgia,serif;font-weight:500;font-size:21px;color:var(--c-acc);margin:0 0 8px}
 .carte .degust p{margin:0;font-size:13.5px;line-height:1.55;color:var(--c-ink)}
 /* La cave secrète des Papa */
