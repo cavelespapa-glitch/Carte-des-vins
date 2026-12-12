@@ -9,7 +9,7 @@
 <link rel="icon" type="image/png" href="logo-papa.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,400&family=Montserrat:wght@300;400;500&display=swap">
-<link rel="stylesheet" href="carte.css?v=6">
+<link rel="stylesheet" href="carte.css?v=7">
 <style>
   [hidden]{display:none!important}
   html{background:#111111;color-scheme:dark}
@@ -36,12 +36,16 @@
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js?v=6"></script>
-<script src="common.js?v=6"></script>
+<script src="common.js?v=7"></script>
 </head>
 <body>
 <div class="apercu" id="apercuBar" hidden><b>Aperçu du brouillon</b><span id="apercuTxt">Cette version n'est pas visible des clients tant qu'elle n'est pas publiée depuis le back office.</span></div>
 <div class="tools"><a id="adminBtn" href="admin.html" hidden>Back office</a><button type="button" id="printBtn">Imprimer / PDF</button></div>
 <main class="paper"><div id="carte" class="carte"><p class="msg">Chargement de la carte…</p></div></main>
+<dialog class="carte-dlg" id="carteDlg" aria-labelledby="carteDlgT">
+  <div class="cd-bar"><b id="carteDlgT">Carte</b><button type="button" id="carteZoom">Zoom</button><button type="button" id="carteFermer" aria-label="Fermer la carte">Fermer ×</button></div>
+  <div class="cd-scroll" id="carteScroll"><img id="carteImg" alt=""></div>
+</dialog>
 <dialog class="fiche" id="fiche" aria-labelledby="ficheTitre">
   <button type="button" class="fermer" id="ficheFermer" aria-label="Fermer">×</button>
   <div class="fiche-in" id="ficheCorps"></div>
@@ -76,6 +80,17 @@
     fiche.showModal();document.getElementById('ficheCorps').scrollTop=0;
   });
   document.getElementById('ficheFermer').onclick=()=>fiche.close();
+  /* Cartes des vignobles */
+  const cdlg=document.getElementById('carteDlg'),cimg=document.getElementById('carteImg'),cscroll=document.getElementById('carteScroll');
+  const zoom=(on,e)=>{const r=cscroll.getBoundingClientRect();const fx=e?(e.clientX-r.left+cscroll.scrollLeft)/cimg.clientWidth:.5,fy=e?(e.clientY-r.top+cscroll.scrollTop)/cimg.clientHeight:.5;
+    cdlg.classList.toggle('zoom',on);document.getElementById('carteZoom').textContent=on?'Vue d’ensemble':'Zoom';
+    requestAnimationFrame(()=>{cscroll.scrollLeft=fx*cimg.clientWidth-cscroll.clientWidth/2;cscroll.scrollTop=fy*cimg.clientHeight-cscroll.clientHeight/2})};
+  const ouvrirCarte=k=>{if(!Cave.CARTES[k])return;document.getElementById('carteDlgT').textContent=Cave.CARTES[k];cimg.alt=Cave.CARTES[k];cimg.src='cartes/'+k+'.jpg';zoom(false);cdlg.showModal();cscroll.scrollTop=0;cscroll.scrollLeft=0};
+  el.addEventListener('click',e=>{const b=e.target.closest('[data-carte]');if(b){e.preventDefault();ouvrirCarte(b.dataset.carte)}});
+  cimg.addEventListener('click',e=>zoom(!cdlg.classList.contains('zoom'),e));
+  document.getElementById('carteZoom').onclick=()=>zoom(!cdlg.classList.contains('zoom'));
+  document.getElementById('carteFermer').onclick=()=>cdlg.close();
+  cdlg.addEventListener('click',e=>{if(e.target===cdlg)cdlg.close()});
   fiche.addEventListener('click',e=>{if(e.target===fiche)fiche.close()});
 
   if(apercu){

@@ -10,7 +10,8 @@
   const $ = s => document.querySelector(s);
   const today = () => new Date().toISOString().slice(0, 10);
   const enc = new TextEncoder();
-  const SITE = ['index.html', 'admin.html', 'common.js', 'carte.css', 'config.js', 'commande.js', 'export.js', 'logo-papa.png', 'LISEZMOI.md'];
+  const CARTES_F = ['france', 'bordelais', 'bourgogne', 'rhone'].flatMap(k => [`cartes/${k}.jpg`, `cartes/${k}-mini.jpg`]);
+  const SITE = [...CARTES_F, 'index.html', 'admin.html', 'common.js', 'carte.css', 'config.js', 'commande.js', 'export.js', 'logo-papa.png', 'LISEZMOI.md'];
   const TABLES = ['sections', 'vins', 'publications', 'commande_fournisseurs', 'commandes', 'historique'];
   const RESTORE_ORDER = ['sections', 'vins', 'commande_fournisseurs', 'commandes', 'publications'];
 
@@ -175,7 +176,7 @@ commandes). Gardez-le sur votre PC ou un support personnel, ne le publiez pas.
       const add = (p, v) => files.push([p, typeof v === 'string' ? enc.encode(v) : v]);
       add('LISEZMOI.txt', readme(tables, carte).replace(/\n/g, '\r\n'));
       if (carte && site['index.html'] && site['common.js'] && site['carte.css'] && site['logo-papa.png']) add('Carte hors ligne.html', offlineCarte(site, carte));
-      for (const [f, d] of Object.entries(site)) add('site/' + f, d);
+      for (const [f, d] of Object.entries(site)) { add('site/' + f, d); if (f.startsWith('cartes/')) add(f, d) }
       for (const [t, r] of Object.entries(tables)) if (!r.error) add(`donnees/${t}.json`, JSON.stringify(r.rows, null, 1));
       if (typeof window.__papaCSV === 'function') add('donnees/catalogue.csv', '﻿' + window.__papaCSV());
       add('donnees/restauration.sql', restoreSQL(tables));

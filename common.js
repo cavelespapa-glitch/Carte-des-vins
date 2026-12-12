@@ -119,6 +119,14 @@
       h += `</ul></section>`;
     }
 
+    // Les vignobles de France : carte cliquable (écran uniquement)
+    if (opt.interactive && carte.vins.some(w => w.actif !== false)) h += `<section class="vignobles" aria-labelledby="vignTitre"><h2 id="vignTitre">Les vignobles de France</h2>
+      <p>Touchez le Bordelais, la Bourgogne ou la vallée du Rhône pour ouvrir leur carte détaillée. Dans la carte des vins, le nom de ces régions ouvre aussi leur carte.</p>
+      <div class="fr-map"><button type="button" class="fr-open" data-carte="france" aria-haspopup="dialog" aria-label="Agrandir la carte des vignobles de France"><img src="cartes/france-mini.jpg" alt="Carte des vignobles de France" width="720" height="900" loading="lazy"></button>
+      <button type="button" class="hot" data-carte="bordelais" aria-haspopup="dialog" aria-label="Carte du Bordelais" style="left:24%;top:62%;width:13%;height:9.5%"></button>
+      <button type="button" class="hot" data-carte="bourgogne" aria-haspopup="dialog" aria-label="Carte de la Bourgogne" style="left:53%;top:45%;width:14%;height:14%"></button>
+      <button type="button" class="hot" data-carte="rhone" aria-haspopup="dialog" aria-label="Carte de la vallée du Rhône" style="left:60%;top:60%;width:9%;height:16%"></button></div></section>`;
+
     let any = false;
     for (const s of secs) {
       const list = bySec.get(s.id) || [];
@@ -128,7 +136,8 @@
       h += `<section class="csec" id="sec-${esc(s.id)}"><h2>${esc(titreSection(s.nom))}</h2>
         <div class="cols colhead"><span></span><span${opt.mil ? ' data-court="Mill."' : ''}>${opt.mil ? 'Millésime' : ''}</span><span>Sur place</span><span class="out">Prix cave</span></div>`;
       for (const g of groups) {
-        h += `<div class="grp">${g.k ? `<h3>${esc(g.k)}</h3>` : ''}`;
+        const ck = opt.interactive ? carteDe(g.k) : null;
+        h += `<div class="grp">${g.k ? (ck ? `<h3><button type="button" class="reg-map" data-carte="${ck}" aria-haspopup="dialog" title="Voir la carte : ${esc(CARTES[ck])}">${esc(g.k)}${ICO_CARTE}</button></h3>` : `<h3>${esc(g.k)}</h3>`) : ''}`;
         for (const w of g.items) h += wineLine(w, s, opt);
         h += `</div>`;
       }
@@ -142,6 +151,18 @@
     h += `<div class="foot">Prix en euros${opt.out ? ' · Prix cave : prix de vente à emporter, hors droit de bouchon' : ''}${opt.interactive && carte.vins.some(hasDetails) ? '<span class="screen-only"> · Touchez un vin marqué + pour découvrir sa fiche</span>' : ''}</div>`;
     return h;
   }
+
+  // Cartes des vignobles (images dans cartes/) : région de la carte → carte à ouvrir
+  const CARTES = { france: 'Les Vignobles de France', bordelais: 'Le Bordelais', bourgogne: 'La Bourgogne', rhone: 'La Vallée du Rhône' };
+  function carteDe(region) {
+    const r = String(region || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    if (!r) return null;
+    if (/bordeaux|bordelais|medoc|graves|saint-emilion|pomerol/.test(r)) return 'bordelais';
+    if (/bourgogne|chablis|maconnais|cote de beaune|cote de nuits/.test(r)) return 'bourgogne';
+    if (/rhone/.test(r)) return 'rhone';
+    return null; // Sud-Ouest, Languedoc, Loire, Corse, Provence… : cartes à venir
+  }
+  const ICO_CARTE = '<svg class="map-ic" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M1.5 3.5l4-1.5 5 1.5 4-1.5v10l-4 1.5-5-1.5-4 1.5z M5.5 2v10 M10.5 3.5v10" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>';
 
   // Fiche détaillée d'un vin (fenêtre côté client)
   function ficheHTML(w, s, opt) {
@@ -158,5 +179,5 @@
       <dl class="f-prix"><div><dt>Sur place</dt><dd>${priceTxt(w.prixTable)} €</dd></div>${opt.out && c != null ? `<div><dt>Prix cave</dt><dd>${priceTxt(c)} €</dd></div>` : ''}</dl>`;
   }
 
-  window.Cave = { C, sb, configured, state, esc, loadAll, live, loadPublished, loadPreview, livePublished, sortedIn, cave, priceTxt, carteHTML, ficheHTML, hasDetails, nomVin, titreSection, NUMF, COULEURS };
+  window.Cave = { C, sb, configured, state, esc, loadAll, live, loadPublished, loadPreview, livePublished, sortedIn, cave, priceTxt, carteHTML, ficheHTML, CARTES, carteDe, hasDetails, nomVin, titreSection, NUMF, COULEURS };
 })();

@@ -97,3 +97,25 @@ dialog.fiche[open]::backdrop{animation:fondIn .22s ease-out}
   .carte .cdc-block,.carte .plus,.carte .screen-only,dialog.fiche{display:none!important}
   .carte .wl .nm .t.more{cursor:auto}
 }
+
+/* ---------- Cartes des vignobles ---------- */
+.carte .grp h3 .reg-map{font:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit;background:none;border:0;padding:4px 0;margin:-4px 0;cursor:pointer;display:inline-flex;align-items:center;gap:7px;border-bottom:1px dotted currentColor}
+.carte .grp h3 .reg-map:hover,.carte .grp h3 .reg-map:focus-visible{color:var(--c-ink);outline:none}
+.carte .reg-map .map-ic{flex:none;opacity:.85}
+.carte .vignobles{margin:6px auto 34px;max-width:34em;text-align:center}
+.carte .vignobles h2{font-family:"Fraunces",Georgia,serif;font-weight:500;font-size:21px;color:var(--c-acc);margin:0 0 6px}
+.carte .vignobles p{margin:0 0 14px;font-size:13px;line-height:1.5;color:var(--c-ink);opacity:.85}
+.carte .fr-map{position:relative;max-width:420px;margin:0 auto;border:1px solid var(--c-rule)}
+.carte .fr-open{display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in}
+.carte .fr-open img{display:block;width:100%;height:auto}
+.carte .hot{position:absolute;border:1.5px dashed transparent;border-radius:10px;background:transparent;cursor:pointer;padding:0}
+.carte .hot:hover,.carte .hot:focus-visible{border-color:var(--c-acc);background:rgba(229,178,0,.12);outline:none}
+dialog.carte-dlg{border:0;padding:0;margin:auto;width:min(96vw,900px);height:min(94vh,1125px);max-height:none;background:#F5EFE4;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+dialog.carte-dlg::backdrop{background:rgba(0,0,0,.72)}
+.carte-dlg .cd-bar{position:absolute;top:0;left:0;right:0;z-index:2;display:flex;align-items:center;gap:10px;padding:8px 10px 8px 16px;background:rgba(17,17,17,.82);color:#F5EFE4;font:13px/1.3 "Montserrat",system-ui,sans-serif}
+.carte-dlg .cd-bar b{font-family:"Fraunces",Georgia,serif;font-weight:500;font-size:16px;margin-right:auto}
+.carte-dlg .cd-bar button{font:inherit;color:#E5B200;background:transparent;border:1px solid rgba(229,178,0,.5);border-radius:99px;padding:6px 12px;cursor:pointer;min-height:36px}
+.carte-dlg .cd-scroll{position:absolute;inset:0;overflow:auto;-webkit-overflow-scrolling:touch;padding-top:52px;box-sizing:border-box}
+.carte-dlg .cd-scroll img{display:block;width:100%;height:auto;cursor:zoom-in}
+.carte-dlg.zoom .cd-scroll img{width:220%;max-width:none;cursor:zoom-out}
+@media print{.carte .vignobles{display:none}.carte .grp h3 .reg-map{border:0;padding:0}.carte .reg-map .map-ic{display:none}}
