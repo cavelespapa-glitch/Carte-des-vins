@@ -11,7 +11,7 @@
 <link rel="icon" type="image/png" href="logo-papa.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,400&family=Montserrat:wght@300;400;500&display=swap">
-<link rel="stylesheet" href="carte.css?v=9">
+<link rel="stylesheet" href="carte.css?v=10">
 <style>
   [hidden]{display:none!important}
   html{background:#111111;color-scheme:dark}
@@ -38,7 +38,7 @@
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" integrity="sha384-GFr3yTh5lJznCbZfpTtXnwboFsxqtTQoeTZCRHhE0579KrRmlCzen5AA8ohaB5ug" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script src="config.js?v=6"></script>
-<script src="common.js?v=8"></script>
+<script src="common.js?v=9"></script>
 </head>
 <body>
 <div class="apercu" id="apercuBar" hidden><b>Aperçu du brouillon</b><span id="apercuTxt">Cette version n'est pas visible des clients tant qu'elle n'est pas publiée depuis le back office.</span></div>
@@ -46,7 +46,8 @@
 <main class="paper"><div id="carte" class="carte"><p class="msg">Chargement de la carte…</p></div></main>
 <dialog class="carte-dlg" id="carteDlg" aria-labelledby="carteDlgT">
   <div class="cd-bar"><b id="carteDlgT">Carte</b><button type="button" id="carteZoom">Zoom</button><button type="button" id="carteFermer" aria-label="Fermer la carte">Fermer ×</button></div>
-  <div class="cd-scroll" id="carteScroll"><img id="carteImg" alt=""></div>
+  <div class="cd-scroll" id="carteScroll"><img id="carteImg" alt="" draggable="false"></div>
+  <div class="cd-reg" id="carteReg" hidden><button type="button" data-reg="bordelais">Bordelais</button><button type="button" data-reg="bourgogne">Bourgogne</button><button type="button" data-reg="rhone">Vallée du Rhône</button></div>
 </dialog>
 <dialog class="fiche" id="fiche" aria-labelledby="ficheTitre">
   <button type="button" class="fermer" id="ficheFermer" aria-label="Fermer">×</button>
@@ -84,27 +85,47 @@
   document.getElementById('ficheFermer').onclick=()=>fiche.close();
   /* Cartes des vignobles */
   const cdlg=document.getElementById('carteDlg'),cimg=document.getElementById('carteImg'),cscroll=document.getElementById('carteScroll');
-  // Carte : ajustée à l'écran (contain), zoom par pincement, double-tap / clic ou bouton
-  const RATIO=1800/2250;let sc=1,base=0;
-  const fitW=()=>Math.min(cscroll.clientWidth,cscroll.clientHeight*RATIO);
-  const setScale=(s,cx,cy)=>{s=Math.max(1,Math.min(5,s));const r=cscroll.getBoundingClientRect();
-    cx=cx==null?r.left+r.width/2:cx;cy=cy==null?r.top+r.height/2:cy;
-    const ir=cimg.getBoundingClientRect(),fx=ir.width?(cx-ir.left)/ir.width:.5,fy=ir.height?(cy-ir.top)/ir.height:.5;
-    sc=s;base=fitW();cimg.style.width=(base*sc)+'px';cdlg.classList.toggle('zoom',sc>1.01);
-    document.getElementById('carteZoom').textContent=sc>1.01?'Réduire':'Zoom';
-    const ir2=cimg.getBoundingClientRect();if(ir2.height)cscroll.scrollLeft+=(ir2.left+fx*ir2.width)-cx;if(ir2.height)cscroll.scrollTop+=(ir2.top+fy*ir2.height)-cy};
-  const zoom=(on,e)=>setScale(on?2.6:1,e&&e.clientX,e&&e.clientY);
-  addEventListener('resize',()=>{if(cdlg.open)setScale(sc)});
-  const pts=new Map();let pinch=null,moved=false;
-  cscroll.addEventListener('pointerdown',e=>{pts.set(e.pointerId,e);moved=false;if(pts.size===2){const[p,q]=[...pts.values()];pinch={d:Math.hypot(p.clientX-q.clientX,p.clientY-q.clientY),s:sc}}});
-  cscroll.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,e);if(pinch&&pts.size===2){e.preventDefault();moved=true;const[p,q]=[...pts.values()];
-    setScale(pinch.s*Math.hypot(p.clientX-q.clientX,p.clientY-q.clientY)/pinch.d,(p.clientX+q.clientX)/2,(p.clientY+q.clientY)/2)}});
-  const up=e=>{pts.delete(e.pointerId);if(pts.size<2)pinch=null};
-  ['pointerup','pointercancel','pointerleave'].forEach(t=>cscroll.addEventListener(t,up));
-  const ouvrirCarte=k=>{if(!Cave.CARTES[k])return;document.getElementById('carteDlgT').textContent=Cave.CARTES[k];cimg.alt=Cave.CARTES[k];cimg.src='cartes/'+k+'.jpg?v='+Cave.CARTES_V;cdlg.showModal();sc=1;setScale(1);cscroll.scrollTop=0;cscroll.scrollLeft=0};
+  // Visionneuse de carte : ajustée à l'écran, glisser, pincer, double-tap (transformations GPU, sans recalcul de mise en page)
+  const RATIO=1800/2250,MAXS=4,ZS=2.5;
+  const ZONES={bordelais:[.18,.61,.19,.11],bourgogne:[.54,.45,.19,.14],rhone:[.61,.60,.20,.16]};
+  let cur=null,s=1,tx=0,ty=0,W0=0,H0=0,vw=0,vh=0,raf=0,anim=false;
+  const zBtn=document.getElementById('carteZoom'),reg=document.getElementById('carteReg');
+  const draw=()=>{raf=0;cimg.style.transform=`translate3d(${tx}px,${ty}px,0) scale(${s})`};
+  const clamp=()=>{const w=W0*s,h=H0*s;tx=w<=vw?(vw-w)/2:Math.min(0,Math.max(vw-w,tx));ty=h<=vh?(vh-h)/2:Math.min(0,Math.max(vh-h,ty))};
+  const req=()=>{clamp();if(!raf)raf=requestAnimationFrame(draw);const z=s>1.02;cdlg.classList.toggle('zoom',z);zBtn.textContent=z?'Réduire':'Zoom'};
+  const fit=()=>{vw=cscroll.clientWidth;vh=cscroll.clientHeight;W0=Math.min(vw,vh*RATIO);H0=W0/RATIO;cimg.style.width=W0+'px';cimg.style.height=H0+'px'};
+  const vp=(x,y)=>{const r=cscroll.getBoundingClientRect();return [x-r.left,y-r.top]};
+  const zoomAt=(ns,x,y,smooth)=>{ns=Math.max(1,Math.min(MAXS,ns));const px=(x-tx)/s,py=(y-ty)/s;s=ns;tx=x-px*s;ty=y-py*s;
+    if(smooth){cimg.classList.add('anim');clearTimeout(anim);anim=setTimeout(()=>cimg.classList.remove('anim'),260)}req()};
+  const reset=()=>{s=1;tx=0;ty=0;fit();req()};
+  const ouvrirCarte=k=>{if(!Cave.CARTES[k])return;cur=k;document.getElementById('carteDlgT').textContent=Cave.CARTES[k];cimg.alt=Cave.CARTES[k];
+    reg.hidden=k!=='france';cdlg.classList.toggle('has-reg',k==='france');
+    cimg.src='cartes/'+k+'.jpg?v='+Cave.CARTES_V;
+    if(!cdlg.open){cdlg.showModal();document.documentElement.classList.add('carte-ouverte')}
+    reset()};
+  cdlg.addEventListener('close',()=>{document.documentElement.classList.remove('carte-ouverte');cimg.removeAttribute('src')});
+  addEventListener('resize',()=>{if(cdlg.open){const k=s;reset();if(k>1)zoomAt(k,vw/2,vh/2)}});
+  // Gestes
+  const P=new Map();let g=null,lastTap=0,tapT=0;
+  const mid=()=>{const[a,b]=[...P.values()];return [(a.x+b.x)/2,(a.y+b.y)/2,Math.hypot(a.x-b.x,a.y-b.y)]};
+  const start=()=>{if(P.size===1){const[a]=[...P.values()];g={m:'pan',x:a.x,y:a.y,tx,ty,x0:a.x,y0:a.y,t:Date.now(),moved:false}}
+    else if(P.size===2){const[mx,my,d]=mid();g={m:'pinch',mx,my,d,s,tx,ty,moved:true}}};
+  cscroll.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;cscroll.setPointerCapture(e.pointerId);const[x,y]=vp(e.clientX,e.clientY);P.set(e.pointerId,{x,y});start();cimg.classList.add('live')});
+  cscroll.addEventListener('pointermove',e=>{if(!P.has(e.pointerId)||!g)return;const[x,y]=vp(e.clientX,e.clientY);P.set(e.pointerId,{x,y});
+    if(g.m==='pan'&&P.size===1){if(Math.hypot(x-g.x0,y-g.y0)>8)g.moved=true;tx=g.tx+(x-g.x);ty=g.ty+(y-g.y);req()}
+    else if(g.m==='pinch'&&P.size===2){const[mx,my,d]=mid();const ns=Math.max(1,Math.min(MAXS,g.s*d/g.d));const px=(g.mx-g.tx)/g.s,py=(g.my-g.ty)/g.s;s=ns;tx=mx-px*s;ty=my-py*s;req()}});
+  const end=e=>{if(!P.has(e.pointerId))return;const was=g;P.delete(e.pointerId);
+    if(P.size===0){cimg.classList.remove('live');g=null;
+      if(was&&was.m==='pan'&&!was.moved&&Date.now()-was.t<350&&e.type==='pointerup'){const now=Date.now(),[x,y]=[was.x0,was.y0];
+        if(now-lastTap<320){clearTimeout(tapT);lastTap=0;s>1.02?reset():zoomAt(ZS,x,y,true)}
+        else{lastTap=now;tapT=setTimeout(()=>{lastTap=0;if(cur==='france'){const fx=(x-tx)/(W0*s),fy=(y-ty)/(H0*s);
+          for(const[k,[l,t,w,h]]of Object.entries(ZONES))if(fx>=l&&fx<=l+w&&fy>=t&&fy<=t+h){ouvrirCarte(k);break}}},330)}}}
+    else start()};
+  ['pointerup','pointercancel'].forEach(t=>cscroll.addEventListener(t,end));
+  cscroll.addEventListener('wheel',e=>{e.preventDefault();const[x,y]=vp(e.clientX,e.clientY);zoomAt(s*Math.exp(-e.deltaY*.0015),x,y)},{passive:false});
+  zBtn.onclick=()=>s>1.02?reset():zoomAt(ZS,vw/2,vh/2,true);
+  reg.addEventListener('click',e=>{const b=e.target.closest('[data-reg]');if(b)ouvrirCarte(b.dataset.reg)});
   el.addEventListener('click',e=>{const b=e.target.closest('[data-carte]');if(b){e.preventDefault();ouvrirCarte(b.dataset.carte)}});
-  cimg.addEventListener('click',e=>{if(!moved)zoom(sc<=1.01,e)});
-  document.getElementById('carteZoom').onclick=()=>zoom(!cdlg.classList.contains('zoom'));
   document.getElementById('carteFermer').onclick=()=>cdlg.close();
   cdlg.addEventListener('click',e=>{if(e.target===cdlg)cdlg.close()});
   fiche.addEventListener('click',e=>{if(e.target===fiche)fiche.close()});

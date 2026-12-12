@@ -123,9 +123,10 @@
     if (opt.interactive && carte.vins.some(w => w.actif !== false)) h += `<section class="vignobles" aria-labelledby="vignTitre"><h2 id="vignTitre">Les vignobles de France</h2>
       <p>Touchez le Bordelais, la Bourgogne ou la vallée du Rhône pour ouvrir leur carte détaillée. Dans la carte des vins, le nom de ces régions ouvre aussi leur carte.</p>
       <div class="fr-map"><button type="button" class="fr-open" data-carte="france" aria-haspopup="dialog" aria-label="Agrandir la carte des vignobles de France"><img src="cartes/france-mini.jpg?v=${CARTES_V}" alt="Carte des vignobles de France" width="720" height="900" loading="lazy"></button>
-      <button type="button" class="hot" data-carte="bordelais" aria-haspopup="dialog" aria-label="Carte du Bordelais" style="left:24%;top:62%;width:13%;height:9.5%"></button>
-      <button type="button" class="hot" data-carte="bourgogne" aria-haspopup="dialog" aria-label="Carte de la Bourgogne" style="left:53%;top:45%;width:14%;height:14%"></button>
-      <button type="button" class="hot" data-carte="rhone" aria-haspopup="dialog" aria-label="Carte de la vallée du Rhône" style="left:60%;top:60%;width:9%;height:16%"></button></div></section>`;
+      <button type="button" class="hot" data-carte="bordelais" aria-haspopup="dialog" aria-label="Carte du Bordelais" style="left:18%;top:61%;width:19%;height:11%"></button>
+      <button type="button" class="hot" data-carte="bourgogne" aria-haspopup="dialog" aria-label="Carte de la Bourgogne" style="left:54%;top:45%;width:19%;height:14%"></button>
+      <button type="button" class="hot" data-carte="rhone" aria-haspopup="dialog" aria-label="Carte de la vallée du Rhône" style="left:61%;top:60%;width:20%;height:16%"></button></div>
+      <div class="reg-chips"><button type="button" data-carte="bordelais">Bordelais</button><button type="button" data-carte="bourgogne">Bourgogne</button><button type="button" data-carte="rhone">Vallée du Rhône</button></div></section>`;
 
     let any = false;
     for (const s of secs) {

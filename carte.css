@@ -115,8 +115,16 @@ dialog.carte-dlg::backdrop{background:rgba(0,0,0,.72)}
 .carte-dlg .cd-bar{position:absolute;top:0;left:0;right:0;z-index:2;display:flex;align-items:center;gap:10px;padding:8px 10px 8px 16px;background:rgba(17,17,17,.82);color:#F5EFE4;font:13px/1.3 "Montserrat",system-ui,sans-serif}
 .carte-dlg .cd-bar b{font-family:"Fraunces",Georgia,serif;font-weight:500;font-size:16px;margin-right:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .carte-dlg .cd-bar button{font:inherit;color:#E5B200;background:transparent;border:1px solid rgba(229,178,0,.5);border-radius:99px;padding:6px 12px;cursor:pointer;min-height:36px;white-space:nowrap;flex:none}
-.carte-dlg .cd-scroll{position:absolute;inset:52px 0 0;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-x pan-y;display:flex}
-.carte-dlg .cd-scroll img{display:block;margin:auto;flex:none;width:100%;max-width:none;height:auto;cursor:zoom-in;user-select:none;-webkit-user-drag:none}
-.carte-dlg.zoom .cd-scroll img{cursor:zoom-out}
+.carte-dlg .cd-scroll{position:absolute;inset:52px 0 0;overflow:hidden;touch-action:none;overscroll-behavior:contain;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.carte-dlg.has-reg .cd-scroll{bottom:56px}
+.carte-dlg .cd-scroll img{position:absolute;left:0;top:0;display:block;max-width:none;transform-origin:0 0;pointer-events:none;-webkit-user-drag:none;backface-visibility:hidden}
+.carte-dlg .cd-scroll img.live{will-change:transform}
+.carte-dlg .cd-scroll img.anim{transition:transform .25s ease-out}
+.carte-dlg .cd-reg{position:absolute;left:0;right:0;bottom:0;height:56px;display:flex;gap:8px;align-items:center;justify-content:center;padding:0 8px;background:#111;box-sizing:border-box}
+.carte-dlg .cd-reg[hidden]{display:none}
+.carte-dlg .cd-reg button,.carte .reg-chips button{font:500 12px/1 "Montserrat",system-ui,sans-serif;letter-spacing:.04em;color:#E5B200;background:transparent;border:1px solid rgba(229,178,0,.55);border-radius:99px;padding:9px 12px;cursor:pointer;white-space:nowrap;min-height:38px}
+.carte-dlg .cd-reg button:hover,.carte .reg-chips button:hover{background:rgba(229,178,0,.12)}
+.carte .reg-chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:14px 0 0}
+html.carte-ouverte,html.carte-ouverte body{overflow:hidden}
 @media (max-width:640px){dialog.carte-dlg{width:100vw;height:100vh;height:100dvh;margin:0;inset:0}.carte-dlg .cd-bar{gap:6px;padding:8px 8px 8px 12px}.carte-dlg .cd-bar b{font-size:15px}.carte-dlg .cd-bar button{padding:6px 10px;font-size:12px}}
-@media print{.carte .vignobles{display:none}.carte .grp h3 .reg-map{border:0;padding:0}.carte .reg-map .map-ic{display:none}}
+@media print{.carte .vignobles,.carte .reg-chips{display:none}.carte .grp h3 .reg-map{border:0;padding:0}.carte .reg-map .map-ic{display:none}}
