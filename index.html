@@ -2,6 +2,8 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://wwdtusyvtjeggwsdlbyf.supabase.co wss://wwdtusyvtjeggwsdlbyf.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'; img-src 'self' data:">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>La cave — Cave Les Papa</title>
 <meta name="description" content="La cave des Papa : la carte des vins de la Cidrerie Les Papa, à Angresse.">
@@ -34,9 +36,9 @@
     .carte .csec>h2,.carte .colhead,.carte .grp h3{break-after:avoid}
   }
 </style>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" integrity="sha384-GFr3yTh5lJznCbZfpTtXnwboFsxqtTQoeTZCRHhE0579KrRmlCzen5AA8ohaB5ug" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script src="config.js?v=6"></script>
-<script src="common.js?v=7"></script>
+<script src="common.js?v=8"></script>
 </head>
 <body>
 <div class="apercu" id="apercuBar" hidden><b>Aperçu du brouillon</b><span id="apercuTxt">Cette version n'est pas visible des clients tant qu'elle n'est pas publiée depuis le back office.</span></div>
@@ -99,7 +101,7 @@
     setScale(pinch.s*Math.hypot(p.clientX-q.clientX,p.clientY-q.clientY)/pinch.d,(p.clientX+q.clientX)/2,(p.clientY+q.clientY)/2)}});
   const up=e=>{pts.delete(e.pointerId);if(pts.size<2)pinch=null};
   ['pointerup','pointercancel','pointerleave'].forEach(t=>cscroll.addEventListener(t,up));
-  const ouvrirCarte=k=>{if(!Cave.CARTES[k])return;document.getElementById('carteDlgT').textContent=Cave.CARTES[k];cimg.alt=Cave.CARTES[k];cimg.src='cartes/'+k+'.jpg';cdlg.showModal();sc=1;setScale(1);cscroll.scrollTop=0;cscroll.scrollLeft=0};
+  const ouvrirCarte=k=>{if(!Cave.CARTES[k])return;document.getElementById('carteDlgT').textContent=Cave.CARTES[k];cimg.alt=Cave.CARTES[k];cimg.src='cartes/'+k+'.jpg?v='+Cave.CARTES_V;cdlg.showModal();sc=1;setScale(1);cscroll.scrollTop=0;cscroll.scrollLeft=0};
   el.addEventListener('click',e=>{const b=e.target.closest('[data-carte]');if(b){e.preventDefault();ouvrirCarte(b.dataset.carte)}});
   cimg.addEventListener('click',e=>{if(!moved)zoom(sc<=1.01,e)});
   document.getElementById('carteZoom').onclick=()=>zoom(!cdlg.classList.contains('zoom'));

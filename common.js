@@ -122,7 +122,7 @@
     // Les vignobles de France : carte cliquable (écran uniquement)
     if (opt.interactive && carte.vins.some(w => w.actif !== false)) h += `<section class="vignobles" aria-labelledby="vignTitre"><h2 id="vignTitre">Les vignobles de France</h2>
       <p>Touchez le Bordelais, la Bourgogne ou la vallée du Rhône pour ouvrir leur carte détaillée. Dans la carte des vins, le nom de ces régions ouvre aussi leur carte.</p>
-      <div class="fr-map"><button type="button" class="fr-open" data-carte="france" aria-haspopup="dialog" aria-label="Agrandir la carte des vignobles de France"><img src="cartes/france-mini.jpg" alt="Carte des vignobles de France" width="720" height="900" loading="lazy"></button>
+      <div class="fr-map"><button type="button" class="fr-open" data-carte="france" aria-haspopup="dialog" aria-label="Agrandir la carte des vignobles de France"><img src="cartes/france-mini.jpg?v=${CARTES_V}" alt="Carte des vignobles de France" width="720" height="900" loading="lazy"></button>
       <button type="button" class="hot" data-carte="bordelais" aria-haspopup="dialog" aria-label="Carte du Bordelais" style="left:24%;top:62%;width:13%;height:9.5%"></button>
       <button type="button" class="hot" data-carte="bourgogne" aria-haspopup="dialog" aria-label="Carte de la Bourgogne" style="left:53%;top:45%;width:14%;height:14%"></button>
       <button type="button" class="hot" data-carte="rhone" aria-haspopup="dialog" aria-label="Carte de la vallée du Rhône" style="left:60%;top:60%;width:9%;height:16%"></button></div></section>`;
@@ -153,6 +153,7 @@
   }
 
   // Cartes des vignobles (images dans cartes/) : région de la carte → carte à ouvrir
+  const CARTES_V = '2'; // à augmenter quand une carte est refaite (force le rafraîchissement)
   const CARTES = { france: 'Les Vignobles de France', bordelais: 'Le Bordelais', bourgogne: 'La Bourgogne', rhone: 'La Vallée du Rhône' };
   function carteDe(region) {
     const r = String(region || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -179,5 +180,5 @@
       <dl class="f-prix"><div><dt>Sur place</dt><dd>${priceTxt(w.prixTable)} €</dd></div>${opt.out && c != null ? `<div><dt>Prix cave</dt><dd>${priceTxt(c)} €</dd></div>` : ''}</dl>`;
   }
 
-  window.Cave = { C, sb, configured, state, esc, loadAll, live, loadPublished, loadPreview, livePublished, sortedIn, cave, priceTxt, carteHTML, ficheHTML, CARTES, carteDe, hasDetails, nomVin, titreSection, NUMF, COULEURS };
+  window.Cave = { C, sb, configured, state, esc, loadAll, live, loadPublished, loadPreview, livePublished, sortedIn, cave, priceTxt, carteHTML, ficheHTML, CARTES, CARTES_V, carteDe, hasDetails, nomVin, titreSection, NUMF, COULEURS };
 })();
