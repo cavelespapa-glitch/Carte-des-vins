@@ -102,23 +102,6 @@
     if (carte.vins.some(w => w.actif !== false)) h += `<section class="degust" aria-labelledby="degustTitre"><h2 id="degustTitre">Choisir sa bouteille en cave</h2>
       <p>Chaque jour, le sommelier ouvre quelques crus sur la table centrale de la cave. Pour vous aider à choisir votre bouteille, demandez la dégustation en cave à votre serveur ou serveuse&nbsp;: le sommelier viendra vous y accompagner.</p></section>`;
 
-    // Le choix des Papa (coups de cœur), en tête de carte (écran uniquement)
-    const cdc = secs.flatMap(s => (bySec.get(s.id) || []).filter(w => w.coupDeCoeur).map(w => ({ w, s })));
-    if (cdc.length) {
-      h += `<section class="cdc-block" aria-labelledby="cdcTitre"><h2 id="cdcTitre">Le choix des Papa</h2><ul>`;
-      for (const { w, s } of cdc) {
-        const accroche = w.description || w.degustation || '';
-        h += `<li>${opt.interactive && hasDetails(w) ? `<button type="button" class="cdc-card" data-vin="${esc(w.id)}" aria-haspopup="dialog">` : '<div class="cdc-card">'}
-          <span class="cdc-sec">${esc(titreSection(s.nom))}${w.millesime && opt.mil ? ' · ' + esc(w.millesime) : ''}</span>
-          <span class="cdc-nm"><b>${esc(w.producteur || w.cuvee)}</b>${w.producteur && w.cuvee ? ` <i>${esc(w.cuvee)}</i>` : ''}</span>
-          <span class="cdc-ap">${esc(w.appellation || '')}</span>
-          ${accroche ? `<span class="cdc-txt">${esc(accroche.length > 140 ? accroche.slice(0, 137).trimEnd() + '…' : accroche)}</span>` : ''}
-          <span class="cdc-pr">${priceTxt(w.prixTable)} €</span>
-        ${opt.interactive && hasDetails(w) ? '</button>' : '</div>'}</li>`;
-      }
-      h += `</ul></section>`;
-    }
-
     // Les vignobles de France : carte cliquable (écran uniquement)
     if (opt.interactive && carte.vins.some(w => w.actif !== false)) h += `<section class="vignobles" aria-labelledby="vignTitre"><h2 id="vignTitre">Les vignobles de France</h2>
       <p>Touchez le Bordelais, la Bourgogne, le Beaujolais ou la vallée du Rhône pour ouvrir leur carte détaillée. Dans la carte des vins, le nom de ces régions ouvre aussi leur carte.</p>
