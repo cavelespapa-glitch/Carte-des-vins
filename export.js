@@ -10,7 +10,7 @@
   const $ = s => document.querySelector(s);
   const today = () => new Date().toISOString().slice(0, 10);
   const enc = new TextEncoder();
-  const CARTES_F = ['france', 'bordelais', 'bourgogne', 'rhone'].flatMap(k => [`cartes/${k}.jpg`, `cartes/${k}-mini.jpg`]);
+  const CARTES_F = ['france', 'bordelais', 'bourgogne', 'rhone', 'beaujolais'].flatMap(k => [`cartes/${k}.jpg`, `cartes/${k}-mini.jpg`]);
   const SITE = [...CARTES_F, 'index.html', 'admin.html', 'common.js', 'carte.css', 'config.js', 'commande.js', 'export.js', 'logo-papa.png', 'LISEZMOI.md'];
   const TABLES = ['sections', 'vins', 'publications', 'commande_fournisseurs', 'commandes', 'historique'];
   const RESTORE_ORDER = ['sections', 'vins', 'commande_fournisseurs', 'commandes', 'publications'];

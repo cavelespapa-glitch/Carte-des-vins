@@ -38,7 +38,7 @@
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" integrity="sha384-GFr3yTh5lJznCbZfpTtXnwboFsxqtTQoeTZCRHhE0579KrRmlCzen5AA8ohaB5ug" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script src="config.js?v=6"></script>
-<script src="common.js?v=9"></script>
+<script src="common.js?v=10"></script>
 </head>
 <body>
 <div class="apercu" id="apercuBar" hidden><b>Aperçu du brouillon</b><span id="apercuTxt">Cette version n'est pas visible des clients tant qu'elle n'est pas publiée depuis le back office.</span></div>
@@ -47,7 +47,7 @@
 <dialog class="carte-dlg" id="carteDlg" aria-labelledby="carteDlgT">
   <div class="cd-bar"><b id="carteDlgT">Carte</b><button type="button" id="carteZoom">Zoom</button><button type="button" id="carteFermer" aria-label="Fermer la carte">Fermer ×</button></div>
   <div class="cd-scroll" id="carteScroll"><img id="carteImg" alt="" draggable="false"></div>
-  <div class="cd-reg" id="carteReg" hidden><button type="button" data-reg="bordelais">Bordelais</button><button type="button" data-reg="bourgogne">Bourgogne</button><button type="button" data-reg="rhone">Vallée du Rhône</button></div>
+  <div class="cd-reg" id="carteReg" hidden><button type="button" data-reg="bordelais">Bordelais</button><button type="button" data-reg="bourgogne">Bourgogne</button><button type="button" data-reg="beaujolais">Beaujolais</button><button type="button" data-reg="rhone">Rhône</button></div>
 </dialog>
 <dialog class="fiche" id="fiche" aria-labelledby="ficheTitre">
   <button type="button" class="fermer" id="ficheFermer" aria-label="Fermer">×</button>
@@ -87,7 +87,7 @@
   const cdlg=document.getElementById('carteDlg'),cimg=document.getElementById('carteImg'),cscroll=document.getElementById('carteScroll');
   // Visionneuse de carte : ajustée à l'écran, glisser, pincer, double-tap (transformations GPU, sans recalcul de mise en page)
   const RATIO=1800/2250,MAXS=4,ZS=2.5;
-  const ZONES={bordelais:[.18,.61,.19,.11],bourgogne:[.54,.45,.19,.14],rhone:[.61,.60,.20,.16]};
+  const ZONES={bordelais:[.18,.61,.19,.11],bourgogne:[.54,.45,.19,.11],rhone:[.63,.61,.18,.15],beaujolais:[.51,.56,.12,.07]};
   let cur=null,s=1,tx=0,ty=0,W0=0,H0=0,vw=0,vh=0,raf=0,anim=false;
   const zBtn=document.getElementById('carteZoom'),reg=document.getElementById('carteReg');
   const draw=()=>{raf=0;cimg.style.transform=`translate3d(${tx}px,${ty}px,0) scale(${s})`};
