@@ -49,6 +49,9 @@ dialog.fiche[open]::backdrop{animation:fondIn .22s ease-out}
 .fiche .fermer{position:absolute;top:10px;right:10px;width:40px;height:40px;border:0;background:none;font-size:22px;line-height:1;color:var(--c-soft);cursor:pointer;border-radius:50%}
 .fiche .fermer:hover{color:var(--c-acc);background:rgba(229,178,0,.1)}
 .fiche .fermer:focus-visible{outline:1px solid var(--c-acc)}
+.fiche .fermer{z-index:1;background:rgba(17,17,17,.55)}
+.fiche .f-etq{margin:-36px calc(-1*clamp(22px,6vw,44px)) 24px;background:#0d0d0c;border-bottom:1px solid var(--c-rule);display:flex;justify-content:center}
+.fiche .f-etq img{display:block;width:100%;max-width:420px;max-height:46vh;object-fit:contain}
 .fiche .f-sec{margin:0 0 10px;font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--c-acc)}
 .fiche .f-sec .cdc{font:inherit;letter-spacing:inherit;border:0;padding:0}
 .fiche h2{font-family:"Fraunces",Georgia,serif;font-weight:500;font-size:30px;line-height:1.05;margin:0 0 8px}

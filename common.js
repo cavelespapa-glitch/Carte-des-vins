@@ -68,6 +68,18 @@
   const cave = w => w.prixTable != null && w.droitBouchon != null ? w.prixTable - w.droitBouchon : null;
   const priceTxt = n => n == null ? '' : (Number.isInteger(n) ? String(n) : n.toFixed(2).replace('.', ','));
   const hasDetails = w => DETAILS.some(f => w[f] && String(w[f]).trim());
+
+  // Photos d'étiquettes (dossier etiquettes/, une image par vin : <id>.jpg)
+  const ETQ_V = '1'; // à augmenter quand une photo est remplacée
+  const ETIQUETTES = new Set(["v001", "v002", "v003", "v005", "v012", "v013", "v014", "v015", "v016", "v017", "v018", "v019", "v020", "v021", "v023", "v025", "v026", "v027", "v028", "v029", "v031", "v032", "v033", "v034", "v035", "v037", "v038", "v039", "v040", "v041", "v042", "v044", "v045", "v046", "v047", "v048", "v049", "v050", "v052", "v053", "v054", "v055", "v056"]);
+  // Magnums : même étiquette que la bouteille 75 cl
+  const ETQ_ALIAS = { v202: 'v026', v203: 'v037', v208: 'v041', v209: 'v045', v210: 'v046', v212: 'v050', v214: 'v052', v216: 'v055' };
+  function etiquetteDe(w) {
+    const id = String(w && w.id || '');
+    const k = ETIQUETTES.has(id) ? id : ETQ_ALIAS[id];
+    return k && ETIQUETTES.has(k) ? 'etiquettes/' + k + '.jpg?v=' + ETQ_V : null;
+  }
+  const aFiche = w => hasDetails(w) || !!etiquetteDe(w);
   const titreSection = nom => String(nom || '').replace(/^Nos\s+/i, '').replace(/^./, c => c.toUpperCase());
   const nomVin = w => [w.producteur, w.cuvee].filter(Boolean).join(' · ');
 
@@ -76,7 +88,7 @@
     const fmt = /magnum/i.test(w.format || '') && !/magnum/i.test(s.nom) ? ' · Magnum' : '';
     const nm = `<b>${esc(w.producteur || w.cuvee)}</b>${w.producteur && w.cuvee ? ` <span class="cu">${esc(w.cuvee)}</span>` : ''}`;
     const cdc = w.coupDeCoeur ? `<span class="cdc" title="Le choix des Papa">Choix des Papa</span>` : '';
-    const name = opt.interactive && hasDetails(w)
+    const name = opt.interactive && aFiche(w)
       ? `<button type="button" class="t more" data-vin="${esc(w.id)}" aria-haspopup="dialog">${nm}<span class="plus" aria-hidden="true">+</span></button>`
       : `<span class="t">${nm}</span>`;
     return `<div class="wl cols${w.coupDeCoeur ? ' is-cdc' : ''}"><div class="nm">${name}</div>
@@ -137,7 +149,7 @@
     else h += `<section class="secret" aria-labelledby="secretTitre"><p class="secret-k">Hors carte</p><h2 id="secretTitre">La cave secrète des Papa</h2>
       <p class="secret-txt">Quelques flacons rares, jamais plus de trois bouteilles, qui changent au fil des arrivages.</p>
       <p class="secret-cta">Demandez au Sommelier</p></section>`;
-    h += `<div class="foot">Prix en euros${opt.out ? ' · Prix cave : prix de vente à emporter, hors droit de bouchon' : ''}${opt.interactive && carte.vins.some(hasDetails) ? '<span class="screen-only"> · Touchez un vin marqué + pour découvrir sa fiche</span>' : ''}</div>`;
+    h += `<div class="foot">Prix en euros${opt.out ? ' · Prix cave : prix de vente à emporter, hors droit de bouchon' : ''}${opt.interactive && carte.vins.some(w => w.actif !== false && aFiche(w)) ? '<span class="screen-only"> · Touchez un vin marqué + pour découvrir sa fiche</span>' : ''}</div>`;
     return h;
   }
 
@@ -164,7 +176,9 @@
     const meta = [w.couleur ? w.couleur.charAt(0).toUpperCase() + w.couleur.slice(1) : '', w.classification, opt.mil ? w.millesime : '', w.format].filter(Boolean);
     const bloc = (t, v) => v && String(v).trim() ? `<div class="fb"><h3>${t}</h3><p>${esc(v)}</p></div>` : '';
     const c = cave(w);
-    return `<p class="f-sec">${esc(titreSection(s ? s.nom : ''))}${w.coupDeCoeur ? ' · <span class="cdc">Le choix des Papa</span>' : ''}</p>
+    const etq = etiquetteDe(w);
+    const nom = [w.producteur, w.cuvee].filter(Boolean).join(' ');
+    return `${etq ? `<figure class="f-etq"><img src="${esc(etq)}" alt="Étiquette : ${esc(nom)}" loading="lazy" decoding="async"></figure>` : ''}<p class="f-sec">${esc(titreSection(s ? s.nom : ''))}${w.coupDeCoeur ? ' · <span class="cdc">Le choix des Papa</span>' : ''}</p>
       <h2 id="ficheTitre">${esc(w.producteur || w.cuvee)}${w.producteur && w.cuvee ? `<span>${esc(w.cuvee)}</span>` : ''}</h2>
       ${lieu ? `<p class="f-lieu">${esc(lieu)}</p>` : ''}
       ${meta.length ? `<p class="f-meta">${meta.map(esc).join(' · ')}</p>` : ''}
@@ -172,5 +186,5 @@
       <dl class="f-prix"><div><dt>Sur place</dt><dd>${priceTxt(w.prixTable)} €</dd></div>${opt.out && c != null ? `<div><dt>Prix cave</dt><dd>${priceTxt(c)} €</dd></div>` : ''}</dl>`;
   }
 
-  window.Cave = { C, sb, configured, state, esc, loadAll, live, loadPublished, loadPreview, livePublished, sortedIn, cave, priceTxt, carteHTML, ficheHTML, CARTES, CARTES_V, carteDe, hasDetails, nomVin, titreSection, NUMF, COULEURS };
+  window.Cave = { C, sb, configured, state, esc, loadAll, live, loadPublished, loadPreview, livePublished, sortedIn, cave, priceTxt, carteHTML, ficheHTML, CARTES, CARTES_V, carteDe, hasDetails, etiquetteDe, aFiche, nomVin, titreSection, NUMF, COULEURS };
 })();

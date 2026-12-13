@@ -89,6 +89,13 @@ Durée totale : environ 20 minutes. Tout est gratuit.
   - **Fiche** d'un vin › *Présentation aux clients* : description, dégustation, accords, coup de cœur. Le ♡ du tableau marque un coup de cœur en un clic.
   - Historique détaillé de chaque modification : Supabase › *Table Editor* › table `historique`.
 
+## Photos d'étiquettes
+
+Sur la carte clients, toucher un vin qui a une photo d'étiquette ouvre sa fiche avec la photo en haut.
+Les photos sont dans le dossier `etiquettes/`, une par vin, nommée d'après l'identifiant du vin (`v003.jpg` pour le Morgon Côte de Py, par exemple).
+Pour en ajouter une : déposez `vXXX.jpg` dans `etiquettes/`, ajoutez `"vXXX"` dans la liste `ETIQUETTES` de `common.js`, puis augmentez `ETQ_V`.
+Les magnums reprennent la photo de la bouteille 75 cl (liste `ETQ_ALIAS` de `common.js`).
+
 ## Modifier le site plus tard
 
 - Changer un fichier : dans GitHub, ouvrez le fichier › icône crayon › modifiez › *Commit changes*. En ligne en ~1 minute.
