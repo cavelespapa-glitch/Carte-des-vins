@@ -70,8 +70,8 @@
   const hasDetails = w => DETAILS.some(f => w[f] && String(w[f]).trim());
 
   // Photos d'étiquettes (dossier etiquettes/, une image par vin : <id>.jpg)
-  const ETQ_V = '1'; // à augmenter quand une photo est remplacée
-  const ETIQUETTES = new Set(["v001", "v002", "v003", "v005", "v012", "v013", "v014", "v015", "v016", "v017", "v018", "v019", "v020", "v021", "v023", "v025", "v026", "v027", "v028", "v029", "v031", "v032", "v033", "v034", "v035", "v037", "v038", "v039", "v040", "v041", "v042", "v044", "v045", "v046", "v047", "v048", "v049", "v050", "v052", "v053", "v054", "v055", "v056"]);
+  const ETQ_V = '2'; // à augmenter quand une photo est remplacée
+  const ETIQUETTES = new Set(["x04", "v001", "v002", "v003", "v005", "v012", "v013", "v014", "v015", "v016", "v017", "v018", "v019", "v020", "v021", "v023", "v025", "v026", "v027", "v028", "v029", "v031", "v032", "v033", "v034", "v035", "v037", "v038", "v039", "v040", "v041", "v042", "v044", "v045", "v046", "v047", "v048", "v049", "v050", "v052", "v053", "v054", "v055", "v056"]);
   // Magnums : même étiquette que la bouteille 75 cl
   const ETQ_ALIAS = { v202: 'v026', v203: 'v037', v208: 'v041', v209: 'v045', v210: 'v046', v212: 'v050', v214: 'v052', v216: 'v055' };
   function etiquetteDe(w) {
