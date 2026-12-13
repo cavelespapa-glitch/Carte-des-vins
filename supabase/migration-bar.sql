@@ -36,3 +36,7 @@ do $$ begin
   begin alter publication supabase_realtime add table public.bar_produits, public.bar_sections; exception when others then null; end;
 end $$;
 alter table public.bar_produits add column if not exists portions int;
+grant select, insert, update, delete on public.bar_sections, public.bar_produits, public.bar_commandes to authenticated;
+do $$ declare q text := pg_get_serial_sequence('public.bar_commandes','id'); begin
+  if q is not null then execute 'grant usage, select on sequence '||q||' to authenticated'; end if;
+end $$;
