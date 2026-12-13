@@ -126,6 +126,8 @@
       <div class="cmd-body" id="cmdBody"></div></section>`;
     document.body.appendChild(ov);
     ov.addEventListener('click', onClick); ov.addEventListener('input', onInput); ov.addEventListener('change', onChange);
+    ov.addEventListener('focusin', e => { if (e.target.dataset && e.target.dataset.qi != null) setTimeout(() => e.target.select(), 0) });
+    ov.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset && e.target.dataset.qi != null) e.target.blur() });
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && !ov.hidden) close() });
     badge();
   }
@@ -164,10 +166,11 @@
       return `<li class="${n ? 'in' : ''}"><div class="nm"><b>${dot(w)}${esc([w.producteur, w.cuvee].filter(Boolean).join(' · '))}</b>
         <small>${esc([w.appellation, w.millesime, w.format].filter(Boolean).join(' · '))}${w.actif ? '' : ' · <em>hors carte</em>'}</small>
         <small class="fo">${esc(rawF(w))}${fOf(w) !== rawF(w) ? ' → commandé chez ' + esc(fOf(w)) : ''}${w.prixAchat != null ? ' · ' + eur(w.prixAchat) + ' HT' : ''}</small></div>
-        <div class="qty"><button type="button" data-q="${esc(w.id)}" data-d="-1" aria-label="Retirer une bouteille">−</button>
-        <input inputmode="numeric" data-qi="${esc(w.id)}" value="${n || ''}" placeholder="0" aria-label="Quantité">
-        <button type="button" data-q="${esc(w.id)}" data-d="1" aria-label="Ajouter une bouteille">+</button>
-        <button type="button" class="six" data-q="${esc(w.id)}" data-d="6" aria-label="Ajouter un carton de 6">+6</button></div></li>`;
+        <div class="qty"><button type="button" data-q="${esc(w.id)}" data-d="-12" aria-label="Retirer 12 bouteilles">−12</button>
+        <button type="button" data-q="${esc(w.id)}" data-d="-6" aria-label="Retirer 6 bouteilles">−6</button>
+        <input type="text" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" data-qi="${esc(w.id)}" value="${n || ''}" placeholder="0" aria-label="Quantité (touchez pour saisir)">
+        <button type="button" data-q="${esc(w.id)}" data-d="6" aria-label="Ajouter 6 bouteilles">+6</button>
+        <button type="button" data-q="${esc(w.id)}" data-d="12" aria-label="Ajouter 12 bouteilles">+12</button></div></li>`;
     }).join('');
     const gs = groups();
     const cartH = gs.length ? gs.map(([nom, items]) => {
