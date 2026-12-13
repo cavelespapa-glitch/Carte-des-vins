@@ -20,7 +20,7 @@
   const eur = n => n == null || isNaN(n) ? '' : n.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
   const SANS = '(sans fournisseur)';
   const DEF_PALIERS = [24, 60, 120, 300, 600];
-  const DEF_MODELE = 'Bonjour,\n\nPourriez-vous nous livrer la commande suivante pour Les Papa (Angresse) :\n\n{lignes}\n\nSoit {bouteilles} bouteilles au total.\n\nMerci de nous confirmer les disponibilités, les millésimes livrés et la date de livraison.\n\nBien cordialement,\nL’équipe Les Papa';
+  const DEF_MODELE = 'Bonjour, voici la commande de la semaine pour les Papa :\n\n{lignes}\n\nMerci beaucoup et bonne semaine';
 
   let cart = ls.get('panier', {});           // { vinId: qty }
   let notes = ls.get('notes', {});           // { fournisseur: note libre }
