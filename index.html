@@ -11,7 +11,7 @@
 <link rel="icon" type="image/png" href="logo-papa.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,400&family=Montserrat:wght@300;400;500&display=swap">
-<link rel="stylesheet" href="carte.css?v=13">
+<link rel="stylesheet" href="carte.css?v=14">
 <style>
   [hidden]{display:none!important}
   html{background:#111111;color-scheme:dark}
@@ -47,7 +47,7 @@
 <dialog class="carte-dlg" id="carteDlg" aria-labelledby="carteDlgT">
   <div class="cd-bar"><b id="carteDlgT">Carte</b><button type="button" id="carteZoom">Zoom</button><button type="button" id="carteFermer" aria-label="Fermer la carte">Fermer ×</button></div>
   <div class="cd-scroll" id="carteScroll"><img id="carteImg" alt="" draggable="false"></div>
-  <div class="cd-reg" id="carteReg" hidden><button type="button" data-reg="bordelais">Bordelais</button><button type="button" data-reg="bourgogne">Bourgogne</button><button type="button" data-reg="beaujolais">Beaujolais</button><button type="button" data-reg="rhone">Rhône</button><button type="button" data-reg="languedoc">Languedoc</button><button type="button" data-reg="corse">Corse</button></div>
+  <div class="cd-reg" id="carteReg" hidden><button type="button" data-reg="france">France</button><button type="button" data-reg="bordelais">Bordelais</button><button type="button" data-reg="bourgogne">Bourgogne</button><button type="button" data-reg="beaujolais">Beaujolais</button><button type="button" data-reg="rhone">Rhône</button><button type="button" data-reg="languedoc">Languedoc</button><button type="button" data-reg="corse">Corse</button></div>
 </dialog>
 <dialog class="fiche" id="fiche" aria-labelledby="ficheTitre">
   <button type="button" class="fermer" id="ficheFermer" aria-label="Fermer">×</button>
@@ -100,11 +100,14 @@
     if(smooth){cimg.classList.add('anim');clearTimeout(anim);anim=setTimeout(()=>cimg.classList.remove('anim'),260)}req()};
   const reset=()=>{s=1;tx=0;ty=0;fit();req()};
   const ouvrirCarte=k=>{if(!Cave.CARTES[k])return;cur=k;document.getElementById('carteDlgT').textContent=Cave.CARTES[k];cimg.alt=Cave.CARTES[k];
-    reg.hidden=k!=='france';cdlg.classList.toggle('has-reg',k==='france');
+    reg.hidden=false;cdlg.classList.add('has-reg');
+    reg.querySelectorAll('[data-reg]').forEach(b=>{const on=b.dataset.reg===k;b.setAttribute('aria-current',on?'true':'false');if(on)b.scrollIntoView({block:'nearest',inline:'center'})});
     cimg.src='cartes/'+k+'.jpg?v='+Cave.CARTES_V;
     if(!cdlg.open){cdlg.showModal();document.documentElement.classList.add('carte-ouverte')}
-    reset()};
-  cdlg.addEventListener('close',()=>{document.documentElement.classList.remove('carte-ouverte');cimg.removeAttribute('src')});
+    reset();
+    // Téléphone en hauteur : la carte remplit la hauteur de l'écran pour être lisible tout de suite (« Réduire » montre la carte entière)
+    if(vw<640&&vh>H0*1.15)zoomAt(Math.min(MAXS,vh/H0),vw/2,vh/2)};
+  cdlg.addEventListener('close',()=>{if(cdlg.open)return;document.documentElement.classList.remove('carte-ouverte');cimg.removeAttribute('src')});
   addEventListener('resize',()=>{if(cdlg.open){const k=s;reset();if(k>1)zoomAt(k,vw/2,vh/2)}});
   // Gestes
   const P=new Map();let g=null,lastTap=0,tapT=0;

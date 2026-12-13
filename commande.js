@@ -7,7 +7,7 @@
   const { sb, state, esc } = Cave;
   const $ = s => document.querySelector(s);
   // Réglages propres à chaque back office (vin par défaut ; le back office bar définit window.CMD_CONF)
-  const K = Object.assign({ cote: 'cave', titre: 'Cave', table: 'commandes', cle: 'papa.cmd.', sujet: 'Commande Les Papa', horsListe: 'hors carte', seulActifs: 'Sur la carte seulement' }, window.CMD_CONF || {});
+  const K = Object.assign({ cote: 'cave', titre: 'Cave', table: 'commandes', cle: 'papa.cmd.', sujet: 'Commande Les Papa', horsListe: 'hors carte', seulActifs: 'Sur la carte seulement', recherche: 'Rechercher un vin, un producteur…', rien: 'Aucun vin trouvé.' }, window.CMD_CONF || {});
   // L'autre back office : ses commandes chez un fournisseur commun partent dans le même mail (bar d'abord, puis cave)
   const AUTRE = K.cote === 'bar' ? { cote: 'cave', titre: 'Cave', produits: 'vins', table: 'commandes' } : { cote: 'bar', titre: 'Bar', produits: 'bar_produits', table: 'bar_commandes' };
   const fromBar = p => ({ id: p.id, section: p.section, ordre: p.ordre, actif: p.actif, producteur: p.marque || '', cuvee: p.nom || '', appellation: p.categorie || '', millesime: '', format: p.contenance || '', couleur: null, fournisseur: p.fournisseur || '', prixAchat: p.prixAchat == null ? null : Number(p.prixAchat) });
@@ -244,13 +244,13 @@
         <div class="acts"><button class="btn primary" type="button" data-mail="${esc(nom)}">Préparer le mail</button>
           <button class="btn" type="button" data-copy="${esc(nom)}">Copier le texte</button>
           ${g.mine.length ? `<button class="btn ghost" type="button" data-empty="${esc(nom)}">Vider</button>` : ''}</div></article>`;
-    }).join('') : '<div class="empty">Panier vide. Ajoutez des bouteilles avec + ou +6 dans la liste.</div>';
+    }).join('') : '<div class="empty">Panier vide. Ajoutez des quantités avec +6 ou +12, ou tapez le nombre voulu.</div>';
     return `<div class="cmd-grid"><div class="cmd-list">
-      <div class="cmd-filters"><input type="search" id="cmdQ" placeholder="Rechercher un vin, un producteur…" value="${esc(q)}" aria-label="Rechercher">
+      <div class="cmd-filters"><input type="search" id="cmdQ" placeholder="${esc(K.recherche)}" value="${esc(q)}" aria-label="Rechercher">
         <select id="cmdF" aria-label="Fournisseur"><option value="">Tous les fournisseurs</option>${fs.map(f => `<option${f === fF ? ' selected' : ''}>${esc(f)}</option>`).join('')}</select>
         <label class="chk"><input type="checkbox" id="cmdOnly"${onlyCarte ? ' checked' : ''}> ${esc(K.seulActifs)}</label>
         <button class="btn" type="button" id="cmdLast">Reprendre la dernière commande</button></div>
-      <ul class="cmd-wines">${rows || '<li class="empty">Aucun vin trouvé.</li>'}</ul>
+      <ul class="cmd-wines">${rows || `<li class="empty">${esc(K.rien)}</li>`}</ul>
       ${list.length > 250 ? '<p class="muted">250 premiers résultats : affinez la recherche.</p>' : ''}</div>
       <aside class="cmd-cart"><h3 class="ct">Panier par fournisseur</h3>${cartH}</aside></div>`;
   }

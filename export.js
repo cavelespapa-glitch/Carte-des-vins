@@ -11,9 +11,9 @@
   const today = () => new Date().toISOString().slice(0, 10);
   const enc = new TextEncoder();
   const CARTES_F = ['france', 'bordelais', 'bourgogne', 'rhone', 'beaujolais'].flatMap(k => [`cartes/${k}.jpg`, `cartes/${k}-mini.jpg`]);
-  const SITE = [...CARTES_F, 'index.html', 'admin.html', 'common.js', 'carte.css', 'config.js', 'commande.js', 'export.js', 'logo-papa.png', 'LISEZMOI.md'];
-  const TABLES = ['sections', 'vins', 'publications', 'commande_fournisseurs', 'commandes', 'historique'];
-  const RESTORE_ORDER = ['sections', 'vins', 'commande_fournisseurs', 'commandes', 'publications'];
+  const SITE = [...CARTES_F, 'index.html', 'admin.html', 'bar.html', 'common.js', 'carte.css', 'config.js', 'commande.js', 'export.js', 'logo-papa.png', 'LISEZMOI.md'];
+  const TABLES = ['sections', 'vins', 'publications', 'commande_fournisseurs', 'commandes', 'historique', 'bar_sections', 'bar_produits', 'bar_commandes', 'paniers'];
+  const RESTORE_ORDER = ['sections', 'vins', 'commande_fournisseurs', 'commandes', 'publications', 'bar_sections', 'bar_produits', 'bar_commandes', 'paniers'];
 
   /* ---------- lecture ---------- */
   async function readTable(t) {
@@ -82,9 +82,9 @@ begin;
     for (const t of RESTORE_ORDER) {
       const rows = tables[t] && tables[t].rows;
       if (!rows || !rows.length) continue;
-      const pk = t === 'commande_fournisseurs' ? 'nom' : 'id';
+      const pk = t === 'commande_fournisseurs' ? 'nom' : t === 'paniers' ? 'cote' : 'id';
       s += `\n-- ${t} : ${rows.length} ligne(s)\ninsert into public.${t}\n  select * from jsonb_populate_recordset(null::public.${t}, ${q(JSON.stringify(rows))}::jsonb)\non conflict (${pk}) do nothing;\n`;
-      if (t === 'commandes' || t === 'publications') s += `select setval(pg_get_serial_sequence('public.${t}','id'), (select coalesce(max(id),1) from public.${t}));\n`;
+      if (t === 'commandes' || t === 'publications' || t === 'bar_commandes') s += `select setval(pg_get_serial_sequence('public.${t}','id'), (select coalesce(max(id),1) from public.${t}));\n`;
     }
     return s + '\ncommit;\n';
   }
