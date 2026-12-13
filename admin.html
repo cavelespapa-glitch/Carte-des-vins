@@ -48,6 +48,9 @@
 .kpi.static{cursor:default}.kpi.static:hover{background:var(--panel)}
 tr.wine{cursor:pointer}
 tr.wine:hover td{background:color-mix(in srgb,var(--sunk) 55%,transparent)}
+tr.wine{touch-action:manipulation}
+tr.wine.tap1{box-shadow:inset 3px 0 0 #E5B200}
+tr.wine.tap1 td{background:color-mix(in srgb,var(--accent-soft) 70%,transparent)}
 td input.cell.txt{width:150px;text-align:left;font-family:var(--f-body)}
 td input.cell.txt::placeholder{color:var(--muted)}
 .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:-4px 0 0}
@@ -626,8 +629,16 @@ $('#tbody').addEventListener('change',e=>{
   localPatch(id,{[f]:val});write(()=>sb.from('vins').update({[f]:val}).eq('id',id));
 });
 $('#tbody').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('cell'))e.target.blur()});
+/* Double clic (ou double toucher) sur une ligne pour ouvrir sa fiche : évite les ouvertures par erreur en faisant défiler */
+let tap1={id:null,t:0},astuce=false;
+function ouvrirLigne(tr){const id=tr.dataset.row;
+  const now=Date.now();
+  if(tap1.id===id&&now-tap1.t<600){tap1={id:null,t:0};tr.classList.remove('tap1');openDrawer(id);return}
+  for(const x of document.querySelectorAll('tr.tap1'))x.classList.remove('tap1');
+  tap1={id,t:now};tr.classList.add('tap1');setTimeout(()=>tr.classList.remove('tap1'),600);
+  if(!astuce){astuce=true;toast('Double-cliquez (ou touchez deux fois) une ligne pour ouvrir sa fiche')}}
 $('#tbody').addEventListener('click',e=>{const b=e.target.closest('button');
-  if(!b){if(e.target.closest('input,label,select,a'))return;const tr=e.target.closest('tr[data-row]');if(tr)openDrawer(tr.dataset.row);return}
+  if(!b){if(e.target.closest('input,label,select,a'))return;const tr=e.target.closest('tr[data-row]');if(tr)ouvrirLigne(tr);return}
   if(b.dataset.cdc){const id=b.dataset.cdc,v=!state.wines.get(id).coupDeCoeur;localPatch(id,{coupDeCoeur:v});write(()=>sb.from('vins').update({coupDeCoeur:v}).eq('id',id),v?'Coup de cœur ajouté (à publier)':'Coup de cœur retiré (à publier)');return}
   if(b.dataset.edit)openDrawer(b.dataset.edit)});
 async function moveWine(id,dir){
