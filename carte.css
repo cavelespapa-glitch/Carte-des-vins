@@ -19,6 +19,10 @@
 .carte .wl .nm .t{flex:0 1 auto;min-width:0}
 .carte .wl .nm::after{content:"";flex:1 1 1em;min-width:1em;border-bottom:1px dotted var(--c-rule);margin:0 0 .25em .5em}
 .carte .wl b{font-weight:500}
+.carte .wl.clic{cursor:pointer;border-radius:3px;margin:0 -6px;padding-inline:6px;transition:background .15s}
+.carte .wl.clic:hover{background:rgba(229,178,0,.08)}
+.carte .wl.clic:hover b,.carte .wl.clic:hover .cu{color:var(--c-acc)}
+.carte .wl.clic:focus-visible{outline:1px solid var(--c-acc);outline-offset:1px}
 .carte .wl .cu{font-family:"Fraunces",Georgia,serif;font-style:italic;font-size:1.02em}
 .carte .wl .ap{grid-column:1/2;font-size:11.5px;color:var(--c-soft);margin-top:1px}
 .carte .wl .mi,.carte .wl .pr{text-align:right;font-variant-numeric:tabular-nums lining-nums}
@@ -85,6 +89,7 @@ dialog.fiche[open]::backdrop{animation:fondIn .22s ease-out}
   .carte .cv .logo{width:72px}
   .carte .plus,.carte .screen-only,dialog.fiche{display:none!important}
   .carte .wl .nm .t.more{cursor:auto}
+  .carte .wl.clic{cursor:auto;margin:0;padding-inline:0;background:none}
 }
 
 /* ---------- Cartes des vignobles ---------- */

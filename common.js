@@ -70,7 +70,7 @@
   const hasDetails = w => DETAILS.some(f => w[f] && String(w[f]).trim());
 
   // Photos d'étiquettes (dossier etiquettes/, une image par vin : <id>.jpg)
-  const ETQ_V = '3'; // à augmenter quand une photo est remplacée
+  const ETQ_V = '4'; // à augmenter quand une photo est remplacée
   const ETIQUETTES = new Set(["x04", "v001", "v002", "v003", "v005", "v012", "v013", "v014", "v015", "v016", "v017", "v018", "v019", "v020", "v021", "v023", "v025", "v026", "v027", "v028", "v029", "v031", "v032", "v033", "v034", "v035", "v037", "v038", "v039", "v040", "v041", "v042", "v044", "v045", "v046", "v047", "v048", "v049", "v050", "v052", "v053", "v054", "v055", "v056"]);
   // Magnums : même étiquette que la bouteille 75 cl
   const ETQ_ALIAS = { v202: 'v026', v203: 'v037', v208: 'v041', v209: 'v045', v210: 'v046', v212: 'v050', v214: 'v052', v216: 'v055' };
@@ -88,10 +88,9 @@
     const fmt = /magnum/i.test(w.format || '') && !/magnum/i.test(s.nom) ? ' · Magnum' : '';
     const nm = `<b>${esc(w.producteur || w.cuvee)}</b>${w.producteur && w.cuvee ? ` <span class="cu">${esc(w.cuvee)}</span>` : ''}`;
     const cdc = w.coupDeCoeur ? `<span class="cdc" title="Le choix des Papa">Choix des Papa</span>` : '';
-    const name = opt.interactive && aFiche(w)
-      ? `<button type="button" class="t more" data-vin="${esc(w.id)}" aria-haspopup="dialog">${nm}<span class="plus" aria-hidden="true">+</span></button>`
-      : `<span class="t">${nm}</span>`;
-    return `<div class="wl cols${w.coupDeCoeur ? ' is-cdc' : ''}"><div class="nm">${name}</div>
+    const name = `<span class="t">${nm}${opt.interactive ? '<span class="plus" aria-hidden="true">+</span>' : ''}</span>`;
+    const clic = opt.interactive ? ` data-vin="${esc(w.id)}" role="button" tabindex="0" aria-haspopup="dialog"` : '';
+    return `<div class="wl cols${w.coupDeCoeur ? ' is-cdc' : ''}${opt.interactive ? ' clic' : ''}"${clic}><div class="nm">${name}</div>
       <div class="mi">${opt.mil ? esc(w.millesime || '') : ''}</div><div class="pr">${priceTxt(w.prixTable)}</div><div class="pr out">${priceTxt(cave(w))}</div>
       ${ap || fmt || cdc ? `<div class="ap">${esc(ap)}${fmt}${cdc}</div>` : ''}</div>`;
   }
@@ -149,7 +148,7 @@
     else h += `<section class="secret" aria-labelledby="secretTitre"><p class="secret-k">Hors carte</p><h2 id="secretTitre">La cave secrète des Papa</h2>
       <p class="secret-txt">Quelques flacons rares, jamais plus de trois bouteilles, qui changent au fil des arrivages.</p>
       <p class="secret-cta">Demandez au Sommelier</p></section>`;
-    h += `<div class="foot">Prix en euros${opt.out ? ' · Prix cave : prix de vente à emporter, hors droit de bouchon' : ''}${opt.interactive && carte.vins.some(w => w.actif !== false && aFiche(w)) ? '<span class="screen-only"> · Touchez un vin marqué + pour découvrir sa fiche</span>' : ''}</div>`;
+    h += `<div class="foot">Prix en euros${opt.out ? ' · Prix cave : prix de vente à emporter, hors droit de bouchon' : ''}${opt.interactive ? '<span class="screen-only"> · Touchez un vin pour découvrir sa fiche</span>' : ''}</div>`;
     return h;
   }
 
