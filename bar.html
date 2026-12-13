@@ -311,13 +311,14 @@ body.is-dragging,body.is-dragging *{cursor:grabbing!important;user-select:none}
 <style>
 /* Back office bar : quelques ajouts propres */
 .pastille{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px;box-shadow:0 0 0 1px rgba(0,0,0,.25);flex:none}
+.cg .part{margin:8px 0 0;font-size:.85rem}.cg .part small{color:var(--muted)}
 .marge{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
 </style>
 <link rel="icon" type="image/png" href="logo-papa.png">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" integrity="sha384-GFr3yTh5lJznCbZfpTtXnwboFsxqtTQoeTZCRHhE0579KrRmlCzen5AA8ohaB5ug" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script src="config.js?v=6"></script>
 <script src="common.js?v=25"></script>
-<script>window.CMD_CONF={table:'bar_commandes',cle:'papa.bar.cmd.',sujet:'Commande bar Les Papa',horsListe:'inactif',seulActifs:'Produits actifs seulement'};</script>
+<script>window.CMD_CONF={cote:'bar',titre:'Bar',table:'bar_commandes',cle:'papa.bar.cmd.',sujet:'Commande bar Les Papa',horsListe:'inactif',seulActifs:'Produits actifs seulement'};</script>
 </head>
 <body>
 
@@ -729,6 +730,6 @@ async function start(){
 })();
 })();
 </script>
-<script src="commande.js?v=7"></script>
+<script src="commande.js?v=8"></script>
 </body>
 </html>

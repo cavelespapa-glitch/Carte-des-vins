@@ -7,7 +7,11 @@
   const { sb, state, esc } = Cave;
   const $ = s => document.querySelector(s);
   // Réglages propres à chaque back office (vin par défaut ; le back office bar définit window.CMD_CONF)
-  const K = Object.assign({ table: 'commandes', cle: 'papa.cmd.', sujet: 'Commande Les Papa', horsListe: 'hors carte', seulActifs: 'Sur la carte seulement' }, window.CMD_CONF || {});
+  const K = Object.assign({ cote: 'cave', titre: 'Cave', table: 'commandes', cle: 'papa.cmd.', sujet: 'Commande Les Papa', horsListe: 'hors carte', seulActifs: 'Sur la carte seulement' }, window.CMD_CONF || {});
+  // L'autre back office : ses commandes chez un fournisseur commun partent dans le même mail (bar d'abord, puis cave)
+  const AUTRE = K.cote === 'bar' ? { cote: 'cave', titre: 'Cave', produits: 'vins', table: 'commandes' } : { cote: 'bar', titre: 'Bar', produits: 'bar_produits', table: 'bar_commandes' };
+  const fromBar = p => ({ id: p.id, section: p.section, ordre: p.ordre, actif: p.actif, producteur: p.marque || '', cuvee: p.nom || '', appellation: p.categorie || '', millesime: '', format: p.contenance || '', couleur: null, fournisseur: p.fournisseur || '', prixAchat: p.prixAchat == null ? null : Number(p.prixAchat) });
+  const fromVin = w => ({ ...w, prixAchat: w.prixAchat == null ? null : Number(w.prixAchat) });
   const LS = k => K.cle + k;
   const ls = {
     get(k, d) { try { const v = localStorage.getItem(LS(k)); return v ? JSON.parse(v) : d } catch (e) { return d } },
@@ -22,6 +26,9 @@
   let notes = ls.get('notes', {});           // { fournisseur: note libre }
   let fourn = {};                            // { nom: {email, contact, modele, franco, paliers} }
   let hist = [];                             // commandes enregistrées
+  let pushT = null;
+  let autreCart = {}, autreItems = new Map(); // panier de l'autre back office (lecture seule ici)
+  let paniersDb = true;                      // table paniers disponible ? (sinon panier gardé sur l'appareil)
   let db = true;                             // tables Supabase disponibles ?
   let view = 'panier', q = '', fF = '', onlyCarte = false;
 
@@ -37,7 +44,29 @@
     } catch (e) {
       db = false; fourn = ls.get('fourn', {}); hist = ls.get('hist', []);
     }
+    await loadPaniers();
   }
+  // Paniers enregistrés dans la base : le même panier sur téléphone et PC, et visible de l'autre back office
+  async function loadPaniers() {
+    try {
+      if (pushT) { clearTimeout(pushT); pushT = null; await pushCart() } // envoyer d'abord les derniers changements
+      const r = await sb.from('paniers').select('*');
+      if (r.error) throw r.error;
+      paniersDb = true;
+      const mine = (r.data || []).find(x => x.cote === K.cote), other = (r.data || []).find(x => x.cote === AUTRE.cote);
+      if (mine) cart = clean(mine.contenu); else if (Object.keys(cart).length) await pushCart();
+      ls.set('panier', cart);
+      autreCart = clean(other && other.contenu);
+      const ids = Object.keys(autreCart); autreItems = new Map();
+      if (ids.length) {
+        const p = await sb.from(AUTRE.produits).select('*').in('id', ids);
+        (p.data || []).forEach(x => autreItems.set(String(x.id), AUTRE.cote === 'bar' ? fromBar(x) : fromVin(x)));
+      }
+    } catch (e) { paniersDb = false; autreCart = {}; autreItems = new Map() }
+  }
+  const clean = c => { const o = {}; for (const [k, v] of Object.entries(c || {})) if (Number(v) > 0) o[k] = Math.round(Number(v)); return o };
+  async function pushCart() { if (!paniersDb) return; await sb.from('paniers').upsert({ cote: K.cote, contenu: cart, maj_le: new Date().toISOString() }) }
+  async function pushAutre() { if (!paniersDb) return; await sb.from('paniers').upsert({ cote: AUTRE.cote, contenu: autreCart, maj_le: new Date().toISOString() }) }
   async function saveFourn(nom, patch) {
     fourn[nom] = { ...(fourn[nom] || { nom }), ...patch, nom };
     if (db) { const r = await sb.from('commande_fournisseurs').upsert(fourn[nom]); if (r && r.error) { toast('Réglage non enregistré'); return } }
@@ -57,7 +86,11 @@
     h.statut = statut; if (statut === 'envoyée' && !h.envoye_le) h.envoye_le = new Date().toISOString();
     if (db) await sb.from(K.table).update({ statut, envoye_le: h.envoye_le || null }).eq('id', h.id); else ls.set('hist', hist);
   }
-  const persistCart = () => { ls.set('panier', cart); badge() };
+  const persistCart = () => { ls.set('panier', cart); badge(); clearTimeout(pushT); pushT = setTimeout(() => { pushT = null; pushCart().catch(() => {}) }, 400) };
+  async function insertCmd(table, c) {
+    const row = { cree_le: new Date().toISOString(), fournisseur: c.fournisseur, lignes: c.lignes, statut: c.statut, note: c.note || null, envoye_le: null };
+    const r = await sb.from(table).insert(row); return !(r && r.error);
+  }
 
   /* ---------- calculs ---------- */
   const wines = () => [...state.wines.values()];
@@ -84,6 +117,22 @@
     for (const k in g) g[k].sort((a, b) => cmp(a.w, b.w));
     return Object.entries(g).sort((a, b) => byF(a[0], b[0]));
   }
+  function autreGroups() {
+    const g = {};
+    for (const [id, qty] of Object.entries(autreCart)) {
+      const w = autreItems.get(String(id)); if (!w || !(qty > 0)) continue;
+      const k = fOf(w); (g[k] = g[k] || []).push({ w, qty });
+    }
+    for (const k in g) g[k].sort((a, b) => String(a.w.section || '').localeCompare(String(b.w.section || '')) || (a.w.ordre ?? 0) - (b.w.ordre ?? 0));
+    return g;
+  }
+  // Tous les fournisseurs ayant quelque chose à commander, d'un côté ou de l'autre
+  function allGroups() {
+    const mine = Object.fromEntries(groups()), other = autreGroups();
+    return [...new Set([...Object.keys(mine), ...Object.keys(other)])].sort(byF).map(nom => ({ nom, mine: mine[nom] || [], other: other[nom] || [] }));
+  }
+  // Partie bar d'abord, puis partie cave
+  const parts = g => K.cote === 'bar' ? [['Bar', g.mine], ['Cave', g.other]] : [['Bar', g.other], ['Cave', g.mine]];
   function palierTxt(nom, n) {
     const p = paliers(nom), fr = franco(nom);
     const atteint = p.filter(x => x <= n).pop(), next = p.find(x => x > n);
@@ -96,12 +145,14 @@
   const COUL = { rouge: '#8e1b2e', 'blanc': '#efd97a', 'rosé': '#f2a2b4', effervescent: '#d8c27a', 'sans alcool': '#9aa0a6' };
   const dot = w => { const c = (w.couleur || '').toLowerCase(), k = COUL[c]; return k ? `<i class="pastille" style="background:${k}" title="${esc(c)}"></i>` : '' };
   const lignesOf = items => items.map(({ w, qty }) => ({ id: w.id, qty, label: label(w), prixAchat: w.prixAchat ?? null }));
-  function mailFor(nom, lignes, note) {
-    const n = lignes.reduce((s, l) => s + l.qty, 0);
-    const txt = lignes.map(l => `- ${l.qty} × ${l.label}`).join('\n') + (note ? `\n\nRemarque : ${note}` : '');
+  function mailFor(nom, g, note) {
+    const ps = parts(g).filter(([, items]) => items.length), deux = ps.length > 1;
+    const n = ps.reduce((s, [, items]) => s + items.reduce((t, i) => t + i.qty, 0), 0);
+    const bloc = items => lignesOf(items).map(l => `- ${l.qty} × ${l.label}`).join('\n');
+    const txt = (deux ? ps.map(([t, items]) => `${t} :\n${bloc(items)}`).join('\n\n') : bloc(ps[0][1])) + (note ? `\n\nRemarque : ${note}` : '');
     const body = (cfg(nom).modele || DEF_MODELE).replace('{lignes}', txt).replace('{bouteilles}', n).replace('{fournisseur}', nom)
       .replace('{contact}', cfg(nom).contact || '').replace('{date}', new Date().toLocaleDateString('fr-FR'));
-    const subject = `${K.sujet} — ${new Date().toLocaleDateString('fr-FR')} — ${n} bt`;
+    const subject = `${deux ? 'Commande Les Papa (bar + cave)' : ps[0][0] === 'Bar' ? 'Commande bar Les Papa' : 'Commande Les Papa'} — ${new Date().toLocaleDateString('fr-FR')} — ${n} bt`;
     return { subject, body, to: cfg(nom).email || '' };
   }
 
@@ -174,19 +225,25 @@
         <button type="button" data-q="${esc(w.id)}" data-d="6" aria-label="Ajouter 6 bouteilles">+6</button>
         <button type="button" data-q="${esc(w.id)}" data-d="12" aria-label="Ajouter 12 bouteilles">+12</button></div></li>`;
     }).join('');
-    const gs = groups();
-    const cartH = gs.length ? gs.map(([nom, items]) => {
-      const n = items.reduce((s, i) => s + i.qty, 0);
-      const tot = items.every(i => i.w.prixAchat != null) ? items.reduce((s, i) => s + i.qty * i.w.prixAchat, 0) : null;
-      const p = palierTxt(nom, n), c = cfg(nom);
+    const gs = allGroups();
+    const cartH = gs.length ? gs.map(g => {
+      const nom = g.nom, all = [...g.mine, ...g.other];
+      const n = all.reduce((s, i) => s + i.qty, 0);
+      const tot = all.every(i => i.w.prixAchat != null) ? all.reduce((s, i) => s + i.qty * i.w.prixAchat, 0) : null;
+      const p = palierTxt(nom, n), c = cfg(nom), deux = g.mine.length && g.other.length;
+      const ul = items => `<ul>${items.map(({ w, qty }) => `<li>${dot(w)}<span>${qty} ×</span> ${esc(label(w))}</li>`).join('')}</ul>`;
+      const body = parts(g).filter(([, items]) => items.length).map(([t, items]) => {
+        const autre = items === g.other;
+        return (deux || autre ? `<p class="part"><b>${t}</b>${autre ? ` <small>(ajouté depuis le back office ${t === 'Bar' ? 'bar' : 'vin'})</small>` : ''}</p>` : '') + ul(items);
+      }).join('');
       return `<article class="cg"><header><h3>${esc(nom)}</h3><span class="n">${n} bt</span></header>
-        <ul>${items.map(({ w, qty }) => `<li>${dot(w)}<span>${qty} ×</span> ${esc(label(w))}</li>`).join('')}</ul>
+        ${body}
         <p class="pal ${p.ok ? 'ok' : 'warn'}">${p.ok ? '' : `Franco non atteint (${p.fr} bt) · `}${esc(p.t)}${tot != null ? ` · ≈ ${eur(tot)} HT` : ''}</p>
         <label class="f">Remarque pour ce fournisseur<input data-note="${esc(nom)}" value="${esc(notes[nom] || '')}" placeholder="ex. livraison mardi, remplacer si rupture…"></label>
         ${c.email ? `<p class="to">À : ${esc(c.email)}</p>` : `<p class="to warn">Pas d’adresse e-mail : ajoutez-la dans l’onglet Fournisseurs (ou saisissez-la dans votre messagerie).</p>`}
         <div class="acts"><button class="btn primary" type="button" data-mail="${esc(nom)}">Préparer le mail</button>
           <button class="btn" type="button" data-copy="${esc(nom)}">Copier le texte</button>
-          <button class="btn ghost" type="button" data-empty="${esc(nom)}">Vider</button></div></article>`;
+          ${g.mine.length ? `<button class="btn ghost" type="button" data-empty="${esc(nom)}">Vider</button>` : ''}</div></article>`;
     }).join('') : '<div class="empty">Panier vide. Ajoutez des bouteilles avec + ou +6 dans la liste.</div>';
     return `<div class="cmd-grid"><div class="cmd-list">
       <div class="cmd-filters"><input type="search" id="cmdQ" placeholder="Rechercher un vin, un producteur…" value="${esc(q)}" aria-label="Rechercher">
@@ -240,18 +297,22 @@
     if (t.dataset.empty) { for (const [nom, items] of groups()) if (nom === t.dataset.empty) items.forEach(i => delete cart[i.w.id]); persistCart(); return draw() }
     const nom = t.dataset.mail || t.dataset.copy;
     if (nom) {
-      const g = groups().find(x => x[0] === nom); if (!g) return;
-      const lignes = lignesOf(g[1]), m = mailFor(nom, lignes, notes[nom]);
+      const g = allGroups().find(x => x.nom === nom); if (!g) return;
+      const m = mailFor(nom, g, notes[nom]);
       if (t.dataset.copy) {
         try { await navigator.clipboard.writeText(`Objet : ${m.subject}\n\n${m.body}`); toast('Texte copié') } catch (err) { toast('Copie impossible sur ce navigateur') }
         return;
       }
-      const ok = await saveCmd({ fournisseur: nom, lignes, statut: 'brouillon', note: notes[nom] || null });
+      // Chaque partie va dans l'historique de son back office
+      let ok = true;
+      if (g.mine.length) ok = await saveCmd({ fournisseur: nom, lignes: lignesOf(g.mine), statut: 'brouillon', note: notes[nom] || null });
+      if (ok && g.other.length && db) ok = await insertCmd(AUTRE.table, { fournisseur: nom, lignes: lignesOf(g.other), statut: 'brouillon', note: notes[nom] || null });
       location.href = `mailto:${encodeURIComponent(m.to)}?subject=${encodeURIComponent(m.subject)}&body=${encodeURIComponent(m.body.replace(/\n/g, '\r\n'))}`;
       if (ok) {
-        g[1].forEach(i => delete cart[i.w.id]); delete notes[nom]; ls.set('notes', notes); persistCart();
-        toast('Brouillon ouvert dans votre messagerie. Commande ajoutée à l’historique.'); draw();
-      }
+        g.mine.forEach(i => delete cart[i.w.id]); delete notes[nom]; ls.set('notes', notes); persistCart();
+        if (g.other.length) { g.other.forEach(i => delete autreCart[i.w.id]); await pushAutre().catch(() => {}) }
+        toast(g.other.length ? 'Brouillon ouvert (bar + cave). Chaque partie est dans l’historique de son back office.' : 'Brouillon ouvert dans votre messagerie. Commande ajoutée à l’historique.'); draw();
+      } else toast('Commande non enregistrée');
       return;
     }
     if (t.dataset.dup) { const h = hist.find(x => String(x.id) === t.dataset.dup); if (h) dup(h) }
