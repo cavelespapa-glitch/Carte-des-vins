@@ -59,7 +59,9 @@
 
   /* ---------- calculs ---------- */
   const wines = () => [...state.wines.values()];
-  const fOf = w => (w.fournisseur || '').trim() || SANS;
+  const rawF = w => (w.fournisseur || '').trim() || SANS;
+  // Fournisseur de commande : un fournisseur peut être « livré avec » un autre (ex. Lionel Osmin → Puyobrau)
+  const fOf = w => { const r = rawF(w), v = ((fourn[r] || {}).livre_par || '').trim(); return v && v !== r ? v : r };
   const byF = (a, b) => (a === SANS) - (b === SANS) || a.localeCompare(b, 'fr');
   // Ordre de la carte : sections dans leur ordre, puis vins dans leur ordre ; les vins sans section à la fin
   function carteCmp() {
@@ -144,7 +146,7 @@
       const n = cart[w.id] || 0;
       return `<li class="${n ? 'in' : ''}"><div class="nm"><b>${esc([w.producteur, w.cuvee].filter(Boolean).join(' · '))}</b>
         <small>${esc([w.appellation, w.millesime, w.format].filter(Boolean).join(' · '))}${w.actif ? '' : ' · <em>hors carte</em>'}</small>
-        <small class="fo">${esc(fOf(w))}${w.prixAchat != null ? ' · ' + eur(w.prixAchat) + ' HT' : ''}</small></div>
+        <small class="fo">${esc(rawF(w))}${fOf(w) !== rawF(w) ? ' → commandé chez ' + esc(fOf(w)) : ''}${w.prixAchat != null ? ' · ' + eur(w.prixAchat) + ' HT' : ''}</small></div>
         <div class="qty"><button type="button" data-q="${esc(w.id)}" data-d="-1" aria-label="Retirer une bouteille">−</button>
         <input inputmode="numeric" data-qi="${esc(w.id)}" value="${n || ''}" placeholder="0" aria-label="Quantité">
         <button type="button" data-q="${esc(w.id)}" data-d="1" aria-label="Ajouter une bouteille">+</button>
@@ -188,13 +190,14 @@
   }
 
   function drawReglages() {
-    const noms = [...new Set([...wines().map(fOf), ...Object.keys(fourn)])].filter(n => n !== SANS).sort((a, b) => a.localeCompare(b, 'fr'));
+    const noms = [...new Set([...wines().map(rawF), ...Object.keys(fourn)])].filter(n => n !== SANS).sort((a, b) => a.localeCompare(b, 'fr'));
     return `<p class="muted">Pour chaque fournisseur : adresse de commande, paliers de prix (en bouteilles) et franco. Le modèle de mail accepte {lignes}, {bouteilles}, {contact}, {fournisseur}, {date}.</p>
       <div class="cmd-sets">${noms.map(nom => {
         const c = cfg(nom);
         return `<details class="set"><summary><b>${esc(nom)}</b> <small>${esc(c.email || 'pas d’e-mail')}</small></summary>
           <div class="sf"><label class="f">E-mail de commande<input type="email" data-set="${esc(nom)}" data-k="email" value="${esc(c.email || '')}"></label>
           <label class="f">Contact<input data-set="${esc(nom)}" data-k="contact" value="${esc(c.contact || '')}" placeholder="Prénom du commercial"></label>
+          <label class="f">Livré avec<input data-set="${esc(nom)}" data-k="livre_par" value="${esc(c.livre_par || '')}" placeholder="Nom d’un autre fournisseur"></label>
           <label class="f">Franco (bt)<input inputmode="numeric" data-set="${esc(nom)}" data-k="franco" value="${esc(c.franco ?? 24)}"></label>
           <label class="f">Paliers (bt)<input data-set="${esc(nom)}" data-k="paliers" value="${esc(paliers(nom).join(', '))}"></label>
           <label class="f wide">Modèle de mail<textarea rows="8" data-set="${esc(nom)}" data-k="modele">${esc(c.modele || DEF_MODELE)}</textarea></label></div></details>`;
@@ -270,6 +273,7 @@
     if (t.dataset.st) { await setStatut(t.dataset.st, t.value); toast('Statut mis à jour'); return }
     if (t.dataset.set) {
       const k = t.dataset.k; let v = t.value.trim();
+      if (k === 'livre_par') v = v || null;
       if (k === 'franco') v = v === '' ? null : Math.max(0, parseInt(v, 10) || 0);
       if (k === 'paliers') v = v.split(/[^\d]+/).map(Number).filter(n => n > 0).sort((a, b) => a - b);
       await saveFourn(t.dataset.set, { [k]: v }); toast('Réglage enregistré');
