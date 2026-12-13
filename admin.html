@@ -8,6 +8,9 @@
 <meta name="robots" content="noindex">
 <title>Back office — Cave Les Papa</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://wwdtusyvtjeggwsdlbyf.supabase.co" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Montserrat:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
 :root{
@@ -313,7 +316,7 @@ body.is-dragging,body.is-dragging *{cursor:grabbing!important;user-select:none}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" integrity="sha384-GFr3yTh5lJznCbZfpTtXnwboFsxqtTQoeTZCRHhE0579KrRmlCzen5AA8ohaB5ug" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js" integrity="sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script src="config.js?v=6"></script>
-<script src="common.js?v=25"></script>
+<script src="common.js?v=26"></script>
 </head>
 <body>
 
@@ -859,9 +862,11 @@ $('#loginView').addEventListener('submit',async e=>{
 });
 async function start(){
   $('#loginView').hidden=true;$('#app').hidden=false;
+  // contrôle d'accès et lecture du brouillon en parallèle (un aller-retour réseau de moins)
+  const lecture=Cave.loadAll().then(()=>null,e=>e);
   const adm=await sb.rpc('est_admin');
   if(adm.data===false){setStatus('error','Compte non autorisé');$('#tbody').innerHTML=`<tr><td colspan="10"><div class="empty"><h3>Ce compte n’est pas autorisé à gérer la carte</h3>Ajoutez son e-mail dans la table admins de Supabase (voir LISEZMOI), puis reconnectez-vous.</div></td></tr>`;setPub('error','Accès refusé','');return}
-  try{await Cave.loadAll();refreshStatus();render();runCheckPub()}catch(e){setStatus('error','Lecture impossible');toast(/permission|policy/i.test(e&&e.message||'')?'Ce compte n’est pas autorisé (table admins).':'La carte ne peut pas être lue. Vérifiez config.js et la base.')}
+  try{const err=await lecture;if(err)throw err;refreshStatus();render();runCheckPub()}catch(e){setStatus('error','Lecture impossible');toast(/permission|policy/i.test(e&&e.message||'')?'Ce compte n’est pas autorisé (table admins).':'La carte ne peut pas être lue. Vérifiez config.js et la base.')}
   if(!liveStarted){liveStarted=true;Cave.live(()=>{queueRender();checkPub()},s=>{if(pending)return;if(s==='live')refreshStatus();else if(s==='offline')setStatus('offline','Hors ligne : reconnexion…')})}
 }
 (async()=>{

@@ -8,6 +8,9 @@
 <meta name="robots" content="noindex">
 <title>Back office bar — Cave Les Papa</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://wwdtusyvtjeggwsdlbyf.supabase.co" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Montserrat:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
 :root{
@@ -317,7 +320,7 @@ body.is-dragging,body.is-dragging *{cursor:grabbing!important;user-select:none}
 <link rel="icon" type="image/png" href="logo-papa.png">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" integrity="sha384-GFr3yTh5lJznCbZfpTtXnwboFsxqtTQoeTZCRHhE0579KrRmlCzen5AA8ohaB5ug" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script src="config.js?v=6"></script>
-<script src="common.js?v=25"></script>
+<script src="common.js?v=26"></script>
 <script>window.CMD_CONF={cote:'bar',titre:'Bar',table:'bar_commandes',cle:'papa.bar.cmd.',sujet:'Commande bar Les Papa',horsListe:'inactif',seulActifs:'Produits actifs seulement',recherche:'Rechercher un produit, une marque…',rien:'Aucun produit trouvé.'};</script>
 </head>
 <body>
@@ -455,12 +458,16 @@ async function loadAll(){
   if(p.error)throw p.error;if(s.error)throw s.error;
   B.produits=new Map(p.data.map(x=>[x.id,norm(x)]));B.sections=s.data.map(x=>({...x}));syncCave();
 }
+// Temps réel : modification appliquée directement (pas de relecture complète à chaque frappe)
 function live(onChange,onStatus){
-  let t;const re=()=>{clearTimeout(t);t=setTimeout(async()=>{try{await loadAll();onChange()}catch(e){onStatus&&onStatus('error')}},250)};
+  let t,wasLive=false,lost=false;
+  const later=()=>{clearTimeout(t);t=setTimeout(()=>{syncCave();onChange()},120)};
+  const re=()=>{clearTimeout(t);t=setTimeout(async()=>{try{await loadAll();onChange()}catch(e){onStatus&&onStatus('error')}},250)};
+  const apply=(m,p,f)=>{if(p.eventType==='DELETE'){const id=p.old&&p.old.id;if(id!=null)m.delete(id);return}if(p.new&&p.new.id!=null)m.set(p.new.id,f({...(m.get(p.new.id)||{}),...p.new}))};
   sb.channel('bar-backoffice')
-    .on('postgres_changes',{event:'*',schema:'public',table:'bar_produits'},re)
-    .on('postgres_changes',{event:'*',schema:'public',table:'bar_sections'},re)
-    .subscribe(st=>{onStatus&&onStatus(st==='SUBSCRIBED'?'live':(st==='CLOSED'||st==='CHANNEL_ERROR'||st==='TIMED_OUT')?'offline':'connecting');if(st==='SUBSCRIBED')re()});
+    .on('postgres_changes',{event:'*',schema:'public',table:'bar_produits'},p=>{apply(B.produits,p,norm);later()})
+    .on('postgres_changes',{event:'*',schema:'public',table:'bar_sections'},p=>{const m=new Map(B.sections.map(x=>[x.id,x]));apply(m,p,x=>({...x}));B.sections=[...m.values()].sort((a,b)=>(a.ordre??0)-(b.ordre??0));later()})
+    .subscribe(st=>{onStatus&&onStatus(st==='SUBSCRIBED'?'live':(st==='CLOSED'||st==='CHANNEL_ERROR'||st==='TIMED_OUT')?'offline':'connecting');if(st==='SUBSCRIBED'){if(wasLive&&lost)re();wasLive=true;lost=false}else lost=true});
 }
 
 /* ---------- status / toast / écritures ---------- */
@@ -717,10 +724,13 @@ $('#loginView').addEventListener('submit',async e=>{
 });
 async function start(){
   $('#loginView').hidden=true;
+  // contrôle d'accès et lecture des données en parallèle (un aller-retour réseau de moins)
+  const lecture=Promise.all([loadAll(),fournisseursConnus()]).then(r=>({ok:true,f:r[1]}),e=>({ok:false,e}));
   const adm=await sb.rpc('est_admin');
   if(adm.error||adm.data!==true){$('#denyView').hidden=false;return}
   $('#app').hidden=false;
-  try{await loadAll();fournExt=await fournisseursConnus();refreshStatus();render()}catch(e){setStatus('error','Lecture impossible');toast('Le bar ne peut pas être lu. Vérifiez la connexion.')}
+  const r=await lecture;
+  if(r.ok){fournExt=r.f;refreshStatus();render()}else{setStatus('error','Lecture impossible');toast('Le bar ne peut pas être lu. Vérifiez la connexion.')}
   if(!liveStarted){liveStarted=true;live(()=>queueRender(),s=>{if(pending)return;if(s==='live')refreshStatus();else if(s==='offline')setStatus('offline','Hors ligne : reconnexion…')})}
 }
 (async()=>{

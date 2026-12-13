@@ -1,0 +1,20 @@
+# À chaque envoi sur GitHub : vérifie le site (syntaxe, fichiers, cartes, versions).
+# Résultat visible dans l'onglet « Actions » du dépôt ; une croix rouge signale un problème
+# à corriger avant que les clients ne le voient.
+name: Vérification du site
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  verifier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node outils/verifier.mjs

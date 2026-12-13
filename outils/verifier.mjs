@@ -1,0 +1,57 @@
+// Vérification automatique du site avant mise en ligne (aucune dépendance : node outils/verifier.mjs)
+// Lancée par GitHub à chaque envoi (.github/workflows/verification.yml). Elle bloque les régressions
+// les plus courantes : erreur de syntaxe JavaScript, fichier oublié, carte ou étiquette manquante,
+// numéro de version (?v=) incohérent entre les pages.
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
+import { Script } from 'node:vm';
+
+const erreurs = [];
+const err = m => erreurs.push(m);
+const lire = f => readFileSync(f, 'utf8');
+const pages = readdirSync('.').filter(f => f.endsWith('.html'));
+const scripts = readdirSync('.').filter(f => f.endsWith('.js'));
+
+// 1. Syntaxe de tous les scripts (fichiers .js et scripts intégrés aux pages)
+const compile = (code, nom) => { try { new Script(code, { filename: nom }); } catch (e) { err(`${nom} : ${e.message}`); } };
+for (const f of scripts) compile(lire(f), f);
+for (const p of pages) {
+  const html = lire(p); let i = 0;
+  for (const m of html.matchAll(/<script(?![^>]*\bsrc=)([^>]*)>([\s\S]*?)<\/script>/g)) {
+    i++; if (/type=["']?(application\/(ld\+)?json|module)/.test(m[1])) continue;
+    compile(m[2], `${p} (script intégré n° ${i})`);
+  }
+}
+
+// 2. Fichiers locaux appelés par les pages + même numéro de version partout
+const versions = {};
+for (const p of pages) {
+  const html = lire(p);
+  for (const m of html.matchAll(/(?:src|href)="([^":?#]+\.(?:js|css|png|jpg))(?:\?v=([\w.]+))?"/g)) {
+    const [, f, v] = m;
+    if (!existsSync(f)) err(`${p} appelle ${f}, absent du dépôt`);
+    if (v) (versions[f] ||= {})[p] = v;
+  }
+}
+for (const [f, par] of Object.entries(versions)) {
+  if (new Set(Object.values(par)).size > 1) err(`${f} n'a pas le même ?v= partout : ${JSON.stringify(par)} (augmentez-le dans toutes les pages)`);
+}
+
+// 3. Cartes des vignobles : chaque carte déclarée a ses deux images, chaque zone/bouton une carte
+const common = lire('common.js');
+const bloc = nom => { const m = common.match(new RegExp(`const ${nom} = \\{([^}]*)\\}`)); return m ? [...m[1].matchAll(/(\w+):/g)].map(x => x[1]) : []; };
+const cartes = bloc('CARTES');
+if (!cartes.length) err('common.js : liste CARTES introuvable');
+for (const k of cartes) for (const f of [`cartes/${k}.jpg`, `cartes/${k}-mini.jpg`]) if (!existsSync(f)) err(`carte ${k} : ${f} manquant`);
+for (const k of bloc('REG_COURT')) if (!cartes.includes(k)) err(`REG_COURT.${k} sans carte dans CARTES`);
+const index = lire('index.html');
+const zones = (index.match(/const ZONES=\{([^;]*)\};/) || [, ''])[1];
+for (const m of zones.matchAll(/(\w+):\[/g)) if (!cartes.includes(m[1])) err(`index.html ZONES.${m[1]} sans carte`);
+for (const m of index.matchAll(/data-reg="(\w+)"/g)) if (!cartes.includes(m[1])) err(`index.html bouton ${m[1]} sans carte`);
+for (const m of common.matchAll(/data-carte="(\w+)"/g)) if (!cartes.includes(m[1])) err(`common.js lien data-carte="${m[1]}" sans carte`);
+
+// 4. Photos d'étiquettes déclarées
+const etq = common.match(/const ETIQUETTES = new Set\(\[([^\]]*)\]\)/);
+if (etq) for (const m of etq[1].matchAll(/"(\w+)"/g)) if (!existsSync(`etiquettes/${m[1]}.jpg`)) err(`étiquette ${m[1]} déclarée mais etiquettes/${m[1]}.jpg absent`);
+
+if (erreurs.length) { console.error(`✗ ${erreurs.length} problème(s) :\n- ` + erreurs.join('\n- ')); process.exit(1); }
+console.log(`✓ Site vérifié : ${pages.length} pages, ${scripts.length} scripts, ${cartes.length} cartes.`);

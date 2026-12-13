@@ -32,13 +32,30 @@
     state.sections = s.data.map(x => ({ ...x }));
   }
 
+  // Temps réel : chaque modification reçue est appliquée directement à l'état local
+  // (plus de relecture complète de la base à chaque frappe). Relecture complète seulement
+  // après une reconnexion, pour rattraper ce qui a pu être manqué hors ligne.
+  function applyChange(list, p, norm) {
+    if (p.eventType === 'DELETE') { const id = p.old && p.old.id; if (id != null) list.delete(id); return }
+    // fusion avec la ligne connue : un long texte inchangé peut manquer dans le message temps réel
+    if (p.new && p.new.id != null) list.set(p.new.id, norm({ ...(list.get(p.new.id) || {}), ...p.new }));
+  }
   function live(onChange, onStatus) {
-    let t;
+    let t, wasLive = false, lost = false;
+    const later = () => { clearTimeout(t); t = setTimeout(onChange, 120); };
     const reload = () => { clearTimeout(t); t = setTimeout(async () => { try { await loadAll(); onChange(); } catch (e) { onStatus && onStatus('error'); } }, 250); };
     sb.channel('cave-brouillon')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'vins' }, reload)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'sections' }, reload)
-      .subscribe(st => { onStatus && onStatus(st === 'SUBSCRIBED' ? 'live' : (st === 'CLOSED' || st === 'CHANNEL_ERROR' || st === 'TIMED_OUT') ? 'offline' : 'connecting'); if (st === 'SUBSCRIBED') reload(); });
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'vins' }, p => { applyChange(state.wines, p, normWine); later(); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'sections' }, p => {
+        const m = new Map(state.sections.map(x => [x.id, x]));
+        applyChange(m, p, x => ({ ...x }));
+        state.sections = [...m.values()].sort((a, b) => (a.ordre ?? 0) - (b.ordre ?? 0));
+        later();
+      })
+      .subscribe(st => {
+        onStatus && onStatus(st === 'SUBSCRIBED' ? 'live' : (st === 'CLOSED' || st === 'CHANNEL_ERROR' || st === 'TIMED_OUT') ? 'offline' : 'connecting');
+        if (st === 'SUBSCRIBED') { if (wasLive && lost) reload(); wasLive = true; lost = false; } else lost = true;
+      });
   }
 
   /* ---------- Carte publiée / aperçu ---------- */
@@ -117,13 +134,14 @@
     // Ordre des cartes régionales : celui de leur première apparition dans la carte des vins
     const regOrdre = [];
     for (const sc of secs) for (const w of (bySec.get(sc.id) || [])) { const k = carteDe(w.region); if (k && k !== 'france' && !regOrdre.includes(k)) regOrdre.push(k) }
-    for (const k of ['bordelais', 'bourgogne', 'beaujolais', 'rhone', 'languedoc', 'corse']) if (!regOrdre.includes(k)) regOrdre.push(k);
+    for (const k of ['bordelais', 'bourgogne', 'beaujolais', 'rhone', 'provence', 'languedoc', 'corse']) if (!regOrdre.includes(k)) regOrdre.push(k);
     if (opt.interactive && carte.vins.some(w => w.actif !== false)) h += `<section class="vignobles" aria-labelledby="vignTitre"><h2 id="vignTitre">Les vignobles de France</h2>
       <p>Touchez ${regOrdre.map(k => REG_ART[k]).join(', ').replace(/, ([^,]*)$/, ' ou $1')} pour ouvrir leur carte détaillée. Dans la carte des vins, le nom de ces régions ouvre aussi leur carte.</p>
       <div class="fr-map"><button type="button" class="fr-open" data-carte="france" aria-haspopup="dialog" aria-label="Agrandir la carte des vignobles de France"><img src="cartes/france-mini.jpg?v=${CARTES_V}" alt="Carte des vignobles de France" width="720" height="900" loading="lazy"></button>
       <button type="button" class="hot" data-carte="bordelais" aria-haspopup="dialog" aria-label="Carte du Bordelais" style="left:18%;top:61%;width:19%;height:11%"></button>
       <button type="button" class="hot" data-carte="bourgogne" aria-haspopup="dialog" aria-label="Carte de la Bourgogne" style="left:54%;top:45%;width:19%;height:11%"></button>
       <button type="button" class="hot" data-carte="rhone" aria-haspopup="dialog" aria-label="Carte de la vallée du Rhône" style="left:63%;top:61%;width:18%;height:15%"></button>
+      <button type="button" class="hot" data-carte="provence" aria-haspopup="dialog" aria-label="Carte de la Provence" style="left:65%;top:76%;width:15%;height:5%"></button>
       <button type="button" class="hot" data-carte="beaujolais" aria-haspopup="dialog" aria-label="Carte du Beaujolais" style="left:51%;top:56%;width:12%;height:7%"></button>
       <button type="button" class="hot" data-carte="languedoc" aria-haspopup="dialog" aria-label="Carte du Languedoc-Roussillon" style="left:40%;top:73%;width:22%;height:13%"></button>
       <button type="button" class="hot" data-carte="corse" aria-haspopup="dialog" aria-label="Carte de la Corse" style="left:87%;top:78%;width:11%;height:19%"></button></div>
@@ -155,10 +173,10 @@
   }
 
   // Cartes des vignobles (images dans cartes/) : région de la carte → carte à ouvrir
-  const REG_COURT = { bordelais: 'Bordelais', bourgogne: 'Bourgogne', beaujolais: 'Beaujolais', rhone: 'Vallée du Rhône', languedoc: 'Languedoc-Roussillon', corse: 'Corse' };
-  const REG_ART = { bordelais: 'le Bordelais', bourgogne: 'la Bourgogne', beaujolais: 'le Beaujolais', rhone: 'la vallée du Rhône', languedoc: 'le Languedoc-Roussillon', corse: 'la Corse' };
-  const CARTES_V = '13'; // à augmenter quand une carte est refaite (force le rafraîchissement)
-  const CARTES = { france: 'Les Vignobles de France', bordelais: 'Le Bordelais', bourgogne: 'La Bourgogne', rhone: 'La Vallée du Rhône', beaujolais: 'Le Beaujolais', languedoc: 'Le Languedoc-Roussillon', corse: 'La Corse' };
+  const REG_COURT = { bordelais: 'Bordelais', bourgogne: 'Bourgogne', beaujolais: 'Beaujolais', rhone: 'Vallée du Rhône', provence: 'Provence', languedoc: 'Languedoc-Roussillon', corse: 'Corse' };
+  const REG_ART = { bordelais: 'le Bordelais', bourgogne: 'la Bourgogne', beaujolais: 'le Beaujolais', rhone: 'la vallée du Rhône', provence: 'la Provence', languedoc: 'le Languedoc-Roussillon', corse: 'la Corse' };
+  const CARTES_V = '14'; // à augmenter quand une carte est refaite (force le rafraîchissement)
+  const CARTES = { france: 'Les Vignobles de France', bordelais: 'Le Bordelais', bourgogne: 'La Bourgogne', rhone: 'La Vallée du Rhône', provence: 'La Provence', beaujolais: 'Le Beaujolais', languedoc: 'Le Languedoc-Roussillon', corse: 'La Corse' };
   function carteDe(region) {
     const r = String(region || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
     if (!r) return null;
@@ -168,7 +186,8 @@
     if (/beaujolais/.test(r)) return 'beaujolais';
     if (/corse|ajaccio|patrimonio/.test(r)) return 'corse';
     if (/languedoc|roussillon/.test(r)) return 'languedoc';
-    return null; // Sud-Ouest, Languedoc, Loire, Corse, Provence… : cartes à venir
+    if (/provence|bandol|cassis|bellet|palette|pierrevert/.test(r)) return 'provence';
+    return null; // Sud-Ouest, Loire… : cartes à venir
   }
   const ICO_CARTE = '<svg class="map-ic" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M1.5 3.5l4-1.5 5 1.5 4-1.5v10l-4 1.5-5-1.5-4 1.5z M5.5 2v10 M10.5 3.5v10" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>';
 

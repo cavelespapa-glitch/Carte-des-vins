@@ -96,6 +96,13 @@ Les photos sont dans le dossier `etiquettes/`, une par vin, nommée d'après l'i
 Pour en ajouter une : déposez `vXXX.jpg` dans `etiquettes/`, ajoutez `"vXXX"` dans la liste `ETIQUETTES` de `common.js`, puis augmentez `ETQ_V`.
 Les magnums reprennent la photo de la bouteille 75 cl (liste `ETQ_ALIAS` de `common.js`).
 
+## Éviter les régressions
+
+- **Vérification automatique** : à chaque envoi, GitHub lance `outils/verifier.mjs` (onglet *Actions*). Une croix rouge = un problème à corriger (erreur de syntaxe, image de carte ou d'étiquette manquante, fichier oublié, numéro `?v=` différent d'une page à l'autre). On peut aussi la lancer soi-même : `node outils/verifier.mjs`.
+- **Numéros de version** : quand `common.js`, `commande.js`, `export.js` ou `carte.css` change, augmentez son `?v=` **dans toutes les pages** qui l'appellent (sinon les téléphones gardent l'ancienne version en cache). Pour une carte refaite : `CARTES_V` dans `common.js`.
+- **Temps réel** : les back offices appliquent directement chaque modification reçue, sans relire toute la base ; une relecture complète n'a lieu qu'après une coupure réseau.
+- **Nouvelle carte de vignoble** : suivre le document « Méthode des cartes des vignobles » (images dans `cartes/`, `REG_COURT`, `REG_ART`, `CARTES`, `carteDe()` dans `common.js`, `ZONES` et la barre des régions dans `index.html`).
+
 ## Modifier le site plus tard
 
 - Changer un fichier : dans GitHub, ouvrez le fichier › icône crayon › modifiez › *Commit changes*. En ligne en ~1 minute.
