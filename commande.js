@@ -1,6 +1,6 @@
 /* Mode commande — Cave Les Papa
    Panier par fournisseur, paliers de prix, mail pré-rempli, historique.
-   Données : tables Supabase commande_fournisseurs / commandes (script migration-commandes.sql).
+   Données : tables Supabase commande_fournisseurs / commandes (à créer dans Supabase, voir supabase/).
    Tant que le script n'est pas passé, tout est gardé sur cet appareil (localStorage). */
 (function () {
   if (!window.Cave) return;
@@ -42,7 +42,10 @@
       if (a.error || b.error) throw a.error || b.error;
       db = true; fourn = {}; (a.data || []).forEach(r => fourn[r.nom] = r); hist = b.data || [];
     } catch (e) {
-      db = false; fourn = ls.get('fourn', {}); hist = ls.get('hist', []);
+      // Mode « sur cet appareil » seulement si les tables n'existent pas ; une coupure réseau
+      // ou une session expirée ne doit pas faire écrire les commandes en local sans le dire (audit I4)
+      if (tableAbsente(e)) { db = false; fourn = ls.get('fourn', {}); hist = ls.get('hist', []); }
+      else { db = true; toast('Commandes illisibles pour le moment : vérifiez la connexion, puis rouvrez.'); }
     }
     await loadPaniers();
   }
@@ -54,22 +57,36 @@
       if (r.error) throw r.error;
       paniersDb = true;
       const mine = (r.data || []).find(x => x.cote === K.cote), other = (r.data || []).find(x => x.cote === AUTRE.cote);
-      if (mine) cart = clean(mine.contenu); else if (Object.keys(cart).length) await pushCart();
+      // un envoi précédent a échoué : le panier de l'appareil est le plus récent, on ne l'écrase pas (audit I3)
+      if (mine && !pushFail) cart = clean(mine.contenu); else if (Object.keys(cart).length) await pushCart();
       ls.set('panier', cart);
       autreCart = clean(other && other.contenu);
       const ids = Object.keys(autreCart); autreItems = new Map();
       if (ids.length) {
         const p = await sb.from(AUTRE.produits).select('*').in('id', ids);
+        if (p.error) toast('Panier de l’autre back office illisible pour le moment');
         (p.data || []).forEach(x => autreItems.set(String(x.id), AUTRE.cote === 'bar' ? fromBar(x) : fromVin(x)));
       }
     } catch (e) { paniersDb = false; autreCart = {}; autreItems = new Map() }
   }
+  const tableAbsente = e => !!e && (e.code === '42P01' || e.code === 'PGRST205' || /does not exist|schema cache|introuvable/i.test(e.message || ''));
   const clean = c => { const o = {}; for (const [k, v] of Object.entries(c || {})) if (Number(v) > 0) o[k] = Math.round(Number(v)); return o };
-  async function pushCart() { if (!paniersDb) return; await sb.from('paniers').upsert({ cote: K.cote, contenu: cart, maj_le: new Date().toISOString() }) }
-  async function pushAutre() { if (!paniersDb) return; await sb.from('paniers').upsert({ cote: AUTRE.cote, contenu: autreCart, maj_le: new Date().toISOString() }) }
+  let pushFail = false;
+  const envoiEnCours = new Set();      // fournisseurs dont le mail est en cours de préparation
+  const MAILTO_MAX = 1800;             // au-delà, certaines messageries tronquent le lien mailto
+  async function pushPanier(cote, contenu) {
+    if (!paniersDb) return true;
+    const r = await sb.from('paniers').upsert({ cote, contenu, maj_le: new Date().toISOString() });
+    if (r && r.error) { pushFail = true; toast('Panier non enregistré en ligne : il reste gardé sur cet appareil.'); return false }
+    if (cote === K.cote) pushFail = false;
+    return true;
+  }
+  const pushCart = () => pushPanier(K.cote, cart);
+  const pushAutre = () => pushPanier(AUTRE.cote, autreCart);
   async function saveFourn(nom, patch) {
+    const avant = fourn[nom];
     fourn[nom] = { ...(fourn[nom] || { nom }), ...patch, nom };
-    if (db) { const r = await sb.from('commande_fournisseurs').upsert(fourn[nom]); if (r && r.error) { toast('Réglage non enregistré'); return } }
+    if (db) { const r = await sb.from('commande_fournisseurs').upsert(fourn[nom]); if (r && r.error) { if (avant) fourn[nom] = avant; else delete fourn[nom]; toast('Réglage non enregistré'); return } }
     else ls.set('fourn', fourn);
   }
   async function saveCmd(c) {
@@ -83,8 +100,11 @@
   }
   async function setStatut(id, statut) {
     const h = hist.find(x => String(x.id) === String(id)); if (!h) return;
+    const avant = { statut: h.statut, envoye_le: h.envoye_le };
     h.statut = statut; if (statut === 'envoyée' && !h.envoye_le) h.envoye_le = new Date().toISOString();
-    if (db) await sb.from(K.table).update({ statut, envoye_le: h.envoye_le || null }).eq('id', h.id); else ls.set('hist', hist);
+    if (db) { const r = await sb.from(K.table).update({ statut, envoye_le: h.envoye_le || null }).eq('id', h.id).select('id'); if (r.error || !(r.data || []).length) { Object.assign(h, avant); return false } }
+    else ls.set('hist', hist);
+    return true;
   }
   const persistCart = () => { ls.set('panier', cart); badge(); clearTimeout(pushT); pushT = setTimeout(() => { pushT = null; pushCart().catch(() => {}) }, 400) };
   async function insertCmd(table, c) {
@@ -150,8 +170,9 @@
     const n = ps.reduce((s, [, items]) => s + items.reduce((t, i) => t + i.qty, 0), 0);
     const bloc = items => lignesOf(items).map(l => `- ${l.qty} × ${l.label}`).join('\n');
     const txt = (deux ? ps.map(([t, items]) => `${t} :\n${bloc(items)}`).join('\n\n') : bloc(ps[0][1])) + (note ? `\n\nRemarque : ${note}` : '');
-    const body = (cfg(nom).modele || DEF_MODELE).replace('{lignes}', txt).replace('{bouteilles}', n).replace('{fournisseur}', nom)
-      .replace('{contact}', cfg(nom).contact || '').replace('{date}', new Date().toLocaleDateString('fr-FR'));
+    const vals = { lignes: txt, bouteilles: String(n), fournisseur: nom, contact: cfg(nom).contact || '', date: new Date().toLocaleDateString('fr-FR') };
+    // un seul passage, remplaçant en fonction : un « $& » ou un « {contact} » saisi n'est pas réinterprété
+    const body = (cfg(nom).modele || DEF_MODELE).replace(/\{(lignes|bouteilles|fournisseur|contact|date)\}/g, (_, k) => vals[k]);
     const subject = `${deux ? 'Commande Les Papa (bar + cave)' : ps[0][0] === 'Bar' ? 'Commande bar Les Papa' : 'Commande Les Papa'} — ${new Date().toLocaleDateString('fr-FR')} — ${n} bt`;
     return { subject, body, to: cfg(nom).email || '' };
   }
@@ -202,7 +223,7 @@
     let a = anchor && body.querySelector(anchor), y0 = a ? a.getBoundingClientRect().top : null;
     document.querySelectorAll('.cmd-tabs [data-v]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.v === view)));
     const info = $('#cmdInfo');
-    info.hidden = db; info.textContent = 'Les commandes sont gardées sur cet appareil uniquement, en attendant le script SQL « migration-commandes.sql ».';
+    info.hidden = db; info.textContent = 'Les tables de commandes n’existent pas dans la base : les commandes sont gardées sur cet appareil uniquement.';
     body.innerHTML = view === 'panier' ? drawPanier() : view === 'histo' ? drawHisto() : drawReglages();
     body.scrollTop = top;
     if (y0 != null && (a = body.querySelector(anchor))) body.scrollTop += a.getBoundingClientRect().top - y0;
@@ -303,16 +324,30 @@
         try { await navigator.clipboard.writeText(`Objet : ${m.subject}\n\n${m.body}`); toast('Texte copié') } catch (err) { toast('Copie impossible sur ce navigateur') }
         return;
       }
-      // Chaque partie va dans l'historique de son back office
-      let ok = true;
-      if (g.mine.length) ok = await saveCmd({ fournisseur: nom, lignes: lignesOf(g.mine), statut: 'brouillon', note: notes[nom] || null });
-      if (ok && g.other.length && db) ok = await insertCmd(AUTRE.table, { fournisseur: nom, lignes: lignesOf(g.other), statut: 'brouillon', note: notes[nom] || null });
-      location.href = `mailto:${encodeURIComponent(m.to)}?subject=${encodeURIComponent(m.subject)}&body=${encodeURIComponent(m.body.replace(/\n/g, '\r\n'))}`;
-      if (ok) {
+      // Verrou : un double clic ou un 2e appareil ne crée pas deux commandes (audit I1)
+      if (envoiEnCours.has(nom)) return;
+      if (g.other.length && !db) return toast('Commande bar + cave impossible sans la base : envoyez chaque partie depuis son back office.'); // audit I5
+      envoiEnCours.add(nom); t.disabled = true;
+      try {
+        // Chaque partie va dans l'historique de son back office
+        let ok = true;
+        if (g.mine.length) ok = await saveCmd({ fournisseur: nom, lignes: lignesOf(g.mine), statut: 'brouillon', note: notes[nom] || null });
+        if (ok && g.other.length) ok = await insertCmd(AUTRE.table, { fournisseur: nom, lignes: lignesOf(g.other), statut: 'brouillon', note: notes[nom] || null });
+        // Le mail ne s'ouvre que si la commande est bien enregistrée (audit I2)
+        if (!ok) { toast(g.mine.length && g.other.length ? 'Commande non enregistrée en entier : vérifiez l’historique avant de réessayer.' : 'Commande non enregistrée'); return }
+        const enc = v => encodeURIComponent(v), base = `mailto:${enc(m.to)}?subject=${enc(m.subject)}`;
+        const url = `${base}&body=${enc(m.body.replace(/\n/g, '\r\n'))}`;
+        // Mail trop long pour certaines messageries : corps copié dans le presse-papiers (audit I9)
+        if (url.length > MAILTO_MAX) {
+          let copie = false; try { await navigator.clipboard.writeText(m.body); copie = true } catch (err) { }
+          location.href = base;
+          toast(copie ? 'Commande longue : collez le texte (déjà copié) dans le mail.' : 'Commande longue : utilisez « Copier le texte » pour le corps du mail.');
+        } else location.href = url;
         g.mine.forEach(i => delete cart[i.w.id]); delete notes[nom]; ls.set('notes', notes); persistCart();
         if (g.other.length) { g.other.forEach(i => delete autreCart[i.w.id]); await pushAutre().catch(() => {}) }
-        toast(g.other.length ? 'Brouillon ouvert (bar + cave). Chaque partie est dans l’historique de son back office.' : 'Brouillon ouvert dans votre messagerie. Commande ajoutée à l’historique.'); draw();
-      } else toast('Commande non enregistrée');
+        if (url.length <= MAILTO_MAX) toast(g.other.length ? 'Brouillon ouvert (bar + cave). Chaque partie est dans l’historique de son back office.' : 'Brouillon ouvert dans votre messagerie. Commande ajoutée à l’historique.');
+        draw();
+      } finally { envoiEnCours.delete(nom); t.disabled = false }
       return;
     }
     if (t.dataset.dup) { const h = hist.find(x => String(x.id) === t.dataset.dup); if (h) dup(h) }
@@ -339,7 +374,7 @@
   }
   function dup(h) {
     let miss = 0;
-    (h.lignes || []).forEach(l => { if (state.wines.has(l.id)) cart[l.id] = (cart[l.id] || 0) + l.qty; else miss++ });
+    (h.lignes || []).forEach(l => { const q = Math.round(Number(l.qty)); if (!(q > 0)) return; if (state.wines.has(l.id)) cart[l.id] = (cart[l.id] || 0) + q; else miss++ });
     persistCart(); view = 'panier'; draw();
     toast(miss ? `${miss} vin(s) introuvable(s) dans la cave` : 'Commande remise au panier');
   }
@@ -353,7 +388,7 @@
     if (t.id === 'cmdF') { fF = t.value; return draw() }
     if (t.id === 'cmdOnly') { onlyCarte = t.checked; return draw() }
     if (t.dataset.qi) { setQty(t.dataset.qi, t.value); return draw(`[data-qi="${CSS.escape(t.dataset.qi)}"]`) }
-    if (t.dataset.st) { await setStatut(t.dataset.st, t.value); toast('Statut mis à jour'); return }
+    if (t.dataset.st) { toast(await setStatut(t.dataset.st, t.value) ? 'Statut mis à jour' : 'Statut non enregistré'); return draw() }
     if (t.dataset.set) {
       const k = t.dataset.k; let v = t.value.trim();
       if (k === 'livre_par') v = v || null;

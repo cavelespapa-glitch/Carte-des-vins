@@ -208,5 +208,6 @@
       <dl class="f-prix"><div><dt>Sur place</dt><dd>${priceTxt(w.prixTable)} €</dd></div>${opt.out && c != null ? `<div><dt>Prix cave</dt><dd>${priceTxt(c)} €</dd></div>` : ''}</dl>`;
   }
 
-  window.Cave = { C, sb, configured, state, esc, loadAll, live, loadPublished, loadPreview, livePublished, sortedIn, cave, priceTxt, carteHTML, ficheHTML, CARTES, CARTES_V, carteDe, hasDetails, etiquetteDe, aFiche, nomVin, titreSection, NUMF, COULEURS };
+  const etiquettesListe = () => [...ETIQUETTES].map(k => 'etiquettes/' + k + '.jpg');
+  window.Cave = { etiquettesListe, C, sb, configured, state, esc, loadAll, live, loadPublished, loadPreview, livePublished, sortedIn, cave, priceTxt, carteHTML, ficheHTML, CARTES, CARTES_V, carteDe, hasDetails, etiquetteDe, aFiche, nomVin, titreSection, NUMF, COULEURS };
 })();

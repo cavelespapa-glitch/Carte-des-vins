@@ -316,7 +316,7 @@ body.is-dragging,body.is-dragging *{cursor:grabbing!important;user-select:none}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" integrity="sha384-GFr3yTh5lJznCbZfpTtXnwboFsxqtTQoeTZCRHhE0579KrRmlCzen5AA8ohaB5ug" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js" integrity="sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script src="config.js?v=6"></script>
-<script src="common.js?v=26"></script>
+<script src="common.js?v=27"></script>
 </head>
 <body>
 
@@ -696,7 +696,7 @@ $('#secList').addEventListener('click',e=>{
   else if(d.svis){const s=ss[+d.svis];s.visible=s.visible===false;state.sections=ss;render();write(()=>sb.from('sections').update({visible:s.visible}).eq('id',s.id),s.visible?'Section affichée sur la carte':'Section masquée sur la carte')}
   else if(d.sren){renamingSec=d.sren;renderSections()}
   else if(d.renok){commitRename()}
-  else if(d.sdel){const s=ss[+d.sdel];if(selSection===s.id)selSection='';state.sections=ss.filter(x=>x.id!==s.id);render();write(()=>sb.from('sections').delete().eq('id',s.id),`Section « ${s.nom} » supprimée`)}
+  else if(d.sdel){const s=ss[+d.sdel];if(!confirm(`Supprimer la section « ${s.nom} » ?`))return;if(selSection===s.id)selSection='';state.sections=ss.filter(x=>x.id!==s.id);render();write(()=>sb.from('sections').delete().eq('id',s.id),`Section « ${s.nom} » supprimée`)}
 });
 $('#secList').addEventListener('keydown',e=>{if(e.target.id==='renInput'){if(e.key==='Enter'){e.preventDefault();commitRename()}if(e.key==='Escape'){renamingSec=null;renderSections()}}});
 $('#secList').addEventListener('focusout',e=>{if(e.target.id==='renInput')setTimeout(()=>{if(renamingSec)commitRename()},150)});
@@ -734,6 +734,7 @@ function openDrawer(id,preset){
   $('#dTitle').textContent=isNew?(preset?'Nouveau millésime':'Nouvelle référence'):'Fiche référence';
   $('#dDel').hidden=isNew;$('#dVintage').hidden=isNew;$('#dConfirm').hidden=true;
   showTab('vin');updCalc();$('#scrim').hidden=false;setTimeout(()=>$(isNew&&preset?'#d_millesime':'#d_producteur').focus(),30);
+  drawerSnap=readForm(); // état de la fiche à l'ouverture : seuls les champs modifiés seront envoyés (audit)
 }
 function showTab(t){document.querySelectorAll('#dTabs [data-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===t)));document.querySelectorAll('#drawer fieldset[data-tab]').forEach(f=>f.hidden=f.dataset.tab!==t)}
 $('#dTabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)showTab(b.dataset.tab)});
@@ -750,15 +751,22 @@ $('#dClose').onclick=closeDrawer;$('#dCancel').onclick=closeDrawer;
 $('#scrim').addEventListener('mousedown',e=>{if(e.target.id==='scrim')closeDrawer()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#scrim').hidden)closeDrawer();$('#qrBox').hidden=true}});
 function readForm(){const o={};for(const f of F){const el=$('#d_'+f);if(f==='coupDeCoeur'){o.coupDeCoeur=el.checked;continue}const v=el.value;if(f==='actif')o.actif=v==='1';else if(NUMF.includes(f))o[f]=parseNum(v);else if(f==='couleur')o[f]=v||null;else o[f]=v.trim()}if(!hasFourn())delete o.fournisseur;return o}
+let drawerSnap={},drawerBusy=false;
 $('#drawer').addEventListener('submit',async e=>{
-  e.preventDefault();const o=readForm();
+  e.preventDefault();if(drawerBusy)return; // verrou : un double clic ne crée pas deux fiches (audit)
+  drawerBusy=true;const btn=e.submitter||$('#drawer [type=submit]');if(btn)btn.disabled=true;
+  try{const o=readForm();
   if(!o.producteur&&!o.cuvee){toast('Renseignez au moins le producteur ou la cuvée.');focusField('#d_producteur');return}
   for(const f of NUMF)if(Number.isNaN(o[f])||(o[f]!=null&&o[f]<0)){toast('Vérifiez les nombres : un prix s’écrit 24 ou 24,50.');focusField('#d_'+f);return}
   for(const f of ['stock','seuil'])if(o[f]!=null)o[f]=Math.round(o[f]);
   if(o.millesime&&!MIL_RE.test(o.millesime)){toast('Millésime attendu : une année (ex. 2021) ou NV.');focusField('#d_millesime');return}
   if(isNew){o.ordre=maxOrdre(o.section)+10;if(await write(()=>sb.from('vins').insert(o),'Référence ajoutée')){closeDrawer();reload()}}
   else{const id=editingId;const prev=state.wines.get(id);if(prev&&prev.section!==o.section)o.ordre=maxOrdre(o.section)+10;
-    localPatch(id,o);if(await write(()=>sb.from('vins').update(o).eq('id',id),'Fiche enregistrée'))closeDrawer()}
+    // seuls les champs modifiés dans la fiche : une modification faite ailleurs entre-temps n'est pas écrasée (audit)
+    const ch={};for(const k in o)if(JSON.stringify(o[k])!==JSON.stringify(drawerSnap[k]))ch[k]=o[k];if('ordre' in o)ch.ordre=o.ordre;
+    if(!Object.keys(ch).length){closeDrawer();return}
+    localPatch(id,ch);if(await write(()=>sb.from('vins').update(ch).eq('id',id),'Fiche enregistrée'))closeDrawer()}
+  }finally{drawerBusy=false;if(btn)btn.disabled=false}
 });
 $('#dVintage').onclick=()=>{const w=readForm();toast('Saisissez le nouveau millésime. L’ancien reste en place : retirez-le de la carte si besoin.');openDrawer(null,{...w,millesime:'',stock:null,note:'',degustation:''})};
 $('#dDel').onclick=()=>{$('#dConfirm').hidden=false};
@@ -822,7 +830,11 @@ $('#pubBtn').onclick=()=>{
 };
 $('#pubDlg').addEventListener('close',async()=>{
   if($('#pubDlg').returnValue!=='oui'||pubBusy)return;
-  pubBusy=true;$('#pubBtn').disabled=true;setPub('saving','Publication en cours…','');
+  pubBusy=true;$('#pubBtn').disabled=true;
+  // relecture juste avant de publier : une modification faite pendant la confirmation n'est pas publiée sans être listée (audit)
+  const avant=JSON.stringify(pubState.changes);await runCheckPub();
+  if(JSON.stringify(pubState.changes)!==avant){pubBusy=false;toast('La carte a changé entre-temps : vérifiez la liste et confirmez à nouveau.');$('#pubBtn').click();return}
+  setPub('saving','Publication en cours…','');
   const {error}=await sb.rpc('publier');pubBusy=false;
   if(error){console.error(error);toast(/autoris/i.test(error.message||'')?error.message:'La publication a échoué. Rien n’a changé sur la carte publique.');runCheckPub();return}
   toast('Carte publiée : les clients voient la nouvelle version.');runCheckPub();
@@ -865,7 +877,7 @@ async function start(){
   // contrôle d'accès et lecture du brouillon en parallèle (un aller-retour réseau de moins)
   const lecture=Cave.loadAll().then(()=>null,e=>e);
   const adm=await sb.rpc('est_admin');
-  if(adm.data===false){setStatus('error','Compte non autorisé');$('#tbody').innerHTML=`<tr><td colspan="10"><div class="empty"><h3>Ce compte n’est pas autorisé à gérer la carte</h3>Ajoutez son e-mail dans la table admins de Supabase (voir LISEZMOI), puis reconnectez-vous.</div></td></tr>`;setPub('error','Accès refusé','');return}
+  if(adm.error||adm.data!==true){setStatus('error','Compte non autorisé');$('#tbody').innerHTML=`<tr><td colspan="10"><div class="empty"><h3>Ce compte n’est pas autorisé à gérer la carte</h3>Ajoutez son e-mail dans la table admins de Supabase (voir LISEZMOI), puis reconnectez-vous.</div></td></tr>`;setPub('error','Accès refusé','');return}
   try{const err=await lecture;if(err)throw err;refreshStatus();render();runCheckPub()}catch(e){setStatus('error','Lecture impossible');toast(/permission|policy/i.test(e&&e.message||'')?'Ce compte n’est pas autorisé (table admins).':'La carte ne peut pas être lue. Vérifiez config.js et la base.')}
   if(!liveStarted){liveStarted=true;Cave.live(()=>{queueRender();checkPub()},s=>{if(pending)return;if(s==='live')refreshStatus();else if(s==='offline')setStatus('offline','Hors ligne : reconnexion…')})}
 }
@@ -876,7 +888,7 @@ async function start(){
 })();
 })();
 </script>
-<script src="commande.js?v=10"></script>
-<script src="export.js?v=4"></script>
+<script src="commande.js?v=11"></script>
+<script src="export.js?v=5"></script>
 </body>
 </html>

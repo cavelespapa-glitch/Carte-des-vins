@@ -18,11 +18,18 @@ Faites les étapes 1 et 2 à la suite : entre les deux, l'ancienne carte publiqu
 |---|---|
 | `index.html` | Carte publique (pour les clients, QR code, impression / PDF) |
 | `admin.html` | Back office sommelier (connexion obligatoire) |
+| `bar.html` | Back office du bar (produits, rayons, commandes ; connexion obligatoire) |
+| `commande.js`, `export.js` | Mode commande fournisseurs (cave et bar) ; bouton « Exporter tout » (copie de secours) |
 | `config.js` | **À remplir** : adresse et clé Supabase |
 | `common.js`, `carte.css` | Code partagé (ne pas modifier) |
 | `supabase/schema.sql` | Création de la base (installation initiale) |
 | `supabase/donnees.sql` | Vos 232 vins et 9 sections (installation initiale) |
 | `supabase/migration-v3.sql` | Mise à jour V3 (à exécuter une fois, après les deux précédents) |
+| `supabase/migration-bar.sql` | Tables du bar (bar_sections, bar_produits, bar_commandes), à exécuter après la V3 |
+| `supabase/migration-paniers.sql` | Paniers de commande partagés entre appareils, à exécuter après migration-bar.sql |
+| `outils/verifier.mjs`, `QUALITE.md` | Vérification automatique avant mise en ligne et registre qualité |
+
+⚠️ `schema.sql`, `donnees.sql` et `migration-v3.sql` ne sont pas dans le dépôt (voir `QUALITE.md`, action A1) : la base ne peut pas encore être recréée à partir du dépôt seul.
 
 Durée totale : environ 20 minutes. Tout est gratuit.
 

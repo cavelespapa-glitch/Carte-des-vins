@@ -53,5 +53,44 @@ for (const m of common.matchAll(/data-carte="(\w+)"/g)) if (!cartes.includes(m[1
 const etq = common.match(/const ETIQUETTES = new Set\(\[([^\]]*)\]\)/);
 if (etq) for (const m of etq[1].matchAll(/"(\w+)"/g)) if (!existsSync(`etiquettes/${m[1]}.jpg`)) err(`étiquette ${m[1]} déclarée mais etiquettes/${m[1]}.jpg absent`);
 
+// 5. Contrôle qualité : règles tirées des audits de décembre 2026 (voir QUALITE.md).
+//    Chaque règle empêche le retour d'un défaut déjà corrigé.
+const lireSi = f => existsSync(f) ? lire(f) : '';
+const exportJs = lireSi('export.js');
+const regle = (id, ok, m) => { if (!ok) err(`[${id}] ${m}`); };
+// Q1 sauvegarde complète : toutes les pages et scripts, cartes tirées de common.js, étiquettes incluses
+const SITE = (exportJs.match(/const SITE = \[([\s\S]*?)\];/) || [, ''])[1];
+for (const f of [...pages, ...scripts, 'carte.css']) regle('Q1', SITE.includes(`'${f}'`), `export.js : ${f} absent de la sauvegarde (SITE)`);
+regle('Q1', /Object\.keys\(Cave\.CARTES\)/.test(exportJs), 'export.js : la liste des cartes doit venir de Cave.CARTES, pas être recopiée');
+regle('Q1', /etiquettesListe/.test(exportJs), 'export.js : les photos d’étiquettes doivent être sauvegardées');
+// Q2 toutes les tables créées par les migrations sont exportées
+const TABLES = (exportJs.match(/const TABLES = \[([^\]]*)\]/) || [, ''])[1];
+if (existsSync('supabase')) for (const f of readdirSync('supabase').filter(x => x.endsWith('.sql')))
+  for (const m of lire(`supabase/${f}`).matchAll(/create table (?:if not exists )?(?:public\.)?(\w+)/gi))
+    regle('Q2', TABLES.includes(`'${m[1]}'`), `export.js : table ${m[1]} (supabase/${f}) absente de TABLES`);
+// Q3 pas de table tronquée dans restauration.sql, pagination stable
+regle('Q3', /tables\[t\]\.error/.test(exportJs.slice(exportJs.indexOf('function restoreSQL'), exportJs.indexOf('function readme'))), 'export.js : restoreSQL doit ignorer les tables en erreur');
+regle('Q3', /\.order\([^)]*\)\.range\(/.test(exportJs), 'export.js : lecture paginée sans .order()');
+for (const f of [...pages, ...scripts]) {
+  const c = lire(f);
+  // Q4 remplacements de modèle : pas de chaîne de remplacement (interprète $& et réinterprète les balises saisies)
+  for (const m of c.matchAll(/\.replace\('\{\w+\}',\s*(?![^,)]*=>)/g)) err(`[Q4] ${f} : .replace('{…}', texte) : utiliser une fonction de remplacement`);
+  // Q5 lien mailto : longueur contrôlée
+  if (/location\.href\s*=\s*`mailto:/.test(c)) regle('Q5', /MAILTO_MAX/.test(c), `${f} : mailto sans contrôle de longueur (MAILTO_MAX)`);
+  // Q6 fiches : pas d'envoi du formulaire entier, verrou contre le double envoi
+  regle('Q6', !/\.update\(o\)/.test(c), `${f} : update(o) renvoie toute la fiche (écrase les modifications faites ailleurs) : n'envoyer que les champs modifiés`);
+  if (/addEventListener\('submit'/.test(c) && /drawer/.test(c)) regle('Q6', /drawerBusy/.test(c), `${f} : fiche sans verrou contre le double envoi`);
+  // Q7 suppression de section / rayon confirmée
+  for (const l of c.split('\n')) if (/from\('(bar_)?sections'\)\.delete\(\)/.test(l)) regle('Q7', /confirm\(/.test(l), `${f} : suppression de section sans confirmation`);
+  // Q8 écritures dont le résultat est ignoré (« await sb.from(...) » seul)
+  c.split('\n').forEach((l, i) => { if (/^\s*(if \([^)]*\)\s*)?await sb\.(from|rpc)\(/.test(l)) err(`[Q8] ${f}:${i + 1} : résultat de l’écriture ignoré (tester {error})`); });
+  // Q9 pas de secret côté navigateur
+  regle('Q9', !/service_role|sb_secret_/.test(c.replace(/N'utilisez JAMAIS la clé "service_role"[^\n]*/g, '')), `${f} : clé secrète Supabase dans le code`);
+}
+// Q10 la documentation suit le dépôt : chaque page et chaque migration est citée dans LISEZMOI.md
+const lisez = lireSi('LISEZMOI.md');
+for (const f of [...pages, ...(existsSync('supabase') ? readdirSync('supabase').filter(x => x.endsWith('.sql')).map(x => `supabase/${x}`) : [])])
+  regle('Q10', lisez.includes(f.replace('supabase/', '')), `LISEZMOI.md ne cite pas ${f}`);
+
 if (erreurs.length) { console.error(`✗ ${erreurs.length} problème(s) :\n- ` + erreurs.join('\n- ')); process.exit(1); }
-console.log(`✓ Site vérifié : ${pages.length} pages, ${scripts.length} scripts, ${cartes.length} cartes.`);
+console.log(`✓ Site vérifié : ${pages.length} pages, ${scripts.length} scripts, ${cartes.length} cartes, règles qualité Q1 à Q10 respectées.`);

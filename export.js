@@ -10,8 +10,9 @@
   const $ = s => document.querySelector(s);
   const today = () => new Date().toISOString().slice(0, 10);
   const enc = new TextEncoder();
-  const CARTES_F = ['france', 'bordelais', 'bourgogne', 'rhone', 'beaujolais'].flatMap(k => [`cartes/${k}.jpg`, `cartes/${k}-mini.jpg`]);
-  const SITE = [...CARTES_F, 'index.html', 'admin.html', 'bar.html', 'common.js', 'carte.css', 'config.js', 'commande.js', 'export.js', 'logo-papa.png', 'LISEZMOI.md'];
+  // Listes tirées de common.js : une nouvelle carte ou étiquette est sauvegardée sans retoucher ce fichier (audit)
+  const CARTES_F = Object.keys(Cave.CARTES).flatMap(k => [`cartes/${k}.jpg`, `cartes/${k}-mini.jpg`]);
+  const SITE = [...CARTES_F, ...(Cave.etiquettesListe ? Cave.etiquettesListe() : []), 'index.html', 'admin.html', 'bar.html', 'common.js', 'carte.css', 'config.js', 'commande.js', 'export.js', 'logo-papa.png', 'LISEZMOI.md'];
   const TABLES = ['sections', 'vins', 'publications', 'commande_fournisseurs', 'commandes', 'historique', 'bar_sections', 'bar_produits', 'bar_commandes', 'paniers'];
   const RESTORE_ORDER = ['sections', 'vins', 'commande_fournisseurs', 'commandes', 'publications', 'bar_sections', 'bar_produits', 'bar_commandes', 'paniers'];
 
@@ -19,7 +20,8 @@
   async function readTable(t) {
     const out = [];
     for (let from = 0; ; from += 1000) {
-      const r = await sb.from(t).select('*').range(from, from + 999);
+      const pk = t === 'commande_fournisseurs' ? 'nom' : t === 'paniers' ? 'cote' : 'id';
+      const r = await sb.from(t).select('*').order(pk).range(from, from + 999); // ordre stable entre les pages
       if (r.error) return { error: r.error.message, rows: out };
       out.push(...(r.data || []));
       if (!r.data || r.data.length < 1000) return { rows: out };
@@ -80,7 +82,8 @@
 begin;
 `;
     for (const t of RESTORE_ORDER) {
-      const rows = tables[t] && tables[t].rows;
+      if (!tables[t] || tables[t].error) { s += `\n-- ${t} : NON EXPORTÉE (${tables[t] ? tables[t].error : 'absente'}), rien à restaurer\n`; continue } // pas de table tronquée (audit)
+      const rows = tables[t].rows;
       if (!rows || !rows.length) continue;
       const pk = t === 'commande_fournisseurs' ? 'nom' : t === 'paniers' ? 'cote' : 'id';
       s += `\n-- ${t} : ${rows.length} ligne(s)\ninsert into public.${t}\n  select * from jsonb_populate_recordset(null::public.${t}, ${q(JSON.stringify(rows))}::jsonb)\non conflict (${pk}) do nothing;\n`;
@@ -168,19 +171,21 @@ commandes). Gardez-le sur votre PC ou un support personnel, ne le publiez pas.
     const label = btn.textContent; btn.disabled = true; btn.textContent = 'Export en cours…';
     try {
       const site = {};
-      for (const f of SITE) { try { site[f] = await fetchBytes(f) } catch (e) { /* fichier absent : ignoré */ } }
+      const manquants = [];
+      for (const f of SITE) { try { site[f] = await fetchBytes(f) } catch (e) { manquants.push(f) } } // signalés, plus avalés (audit)
       const tables = {};
       for (const t of TABLES) tables[t] = await readTable(t);
-      let carte = null; try { carte = await Cave.loadPublished() } catch (e) {}
+      let carte = null; try { carte = await Cave.loadPublished() } catch (e) { manquants.push('carte publiée (Carte hors ligne.html)') }
       const files = [];
       const add = (p, v) => files.push([p, typeof v === 'string' ? enc.encode(v) : v]);
       add('LISEZMOI.txt', readme(tables, carte).replace(/\n/g, '\r\n'));
       if (carte && site['index.html'] && site['common.js'] && site['carte.css'] && site['logo-papa.png']) add('Carte hors ligne.html', offlineCarte(site, carte));
-      for (const [f, d] of Object.entries(site)) { add('site/' + f, d); if (f.startsWith('cartes/')) add(f, d) }
+      for (const [f, d] of Object.entries(site)) { add('site/' + f, d); if (/^(cartes|etiquettes)\//.test(f)) add(f, d) }
       for (const [t, r] of Object.entries(tables)) if (!r.error) add(`donnees/${t}.json`, JSON.stringify(r.rows, null, 1));
       if (typeof window.__papaCSV === 'function') add('donnees/catalogue.csv', '﻿' + window.__papaCSV());
       add('donnees/restauration.sql', restoreSQL(tables));
-      const nb = tables.vins.rows.length, errs = Object.entries(tables).filter(([, r]) => r.error).map(([t]) => t);
+      const nb = tables.vins.rows.length, errs = Object.entries(tables).filter(([, r]) => r.error).map(([t]) => t).concat(manquants);
+      if (manquants.length) add('MANQUANTS.txt', 'Fichiers non sauvegardés :\r\n' + manquants.join('\r\n'));
       if (root) {
         await writeToFolder(root, folder, files);
         toast(`Copie enregistrée dans « ${root.name} / ${folder} » : ${files.length} fichiers, ${nb} vins.` + (errs.length ? ` Non exporté : ${errs.join(', ')}.` : ''));
@@ -188,7 +193,7 @@ commandes). Gardez-le sur votre PC ou un support personnel, ne le publiez pas.
         const url = URL.createObjectURL(zip(files.map(([p, d]) => [folder + '/' + p, d])));
         const a = document.createElement('a'); a.href = url; a.download = folder + '.zip'; document.body.appendChild(a); a.click(); a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 4000);
-        toast(`Sauvegarde téléchargée (${folder}.zip) : ${nb} vins. Décompressez-la dans le dossier de votre choix.`);
+        toast(`Sauvegarde téléchargée (${folder}.zip) : ${nb} vins.` + (errs.length ? ` Non exporté : ${errs.join(', ')}.` : ' Décompressez-la dans le dossier de votre choix.'));
       }
       try { localStorage.setItem('papa.export.last', new Date().toISOString()) } catch (e) {}
     } catch (e) {

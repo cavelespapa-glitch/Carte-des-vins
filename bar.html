@@ -320,7 +320,7 @@ body.is-dragging,body.is-dragging *{cursor:grabbing!important;user-select:none}
 <link rel="icon" type="image/png" href="logo-papa.png">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" integrity="sha384-GFr3yTh5lJznCbZfpTtXnwboFsxqtTQoeTZCRHhE0579KrRmlCzen5AA8ohaB5ug" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script src="config.js?v=6"></script>
-<script src="common.js?v=26"></script>
+<script src="common.js?v=27"></script>
 <script>window.CMD_CONF={cote:'bar',titre:'Bar',table:'bar_commandes',cle:'papa.bar.cmd.',sujet:'Commande bar Les Papa',horsListe:'inactif',seulActifs:'Produits actifs seulement',recherche:'Rechercher un produit, une marque…',rien:'Aucun produit trouvé.'};</script>
 </head>
 <body>
@@ -648,7 +648,7 @@ $('#secList').addEventListener('click',e=>{
   else if(d.sdown){const i=+d.sdown;[ss[i+1],ss[i]]=[ss[i],ss[i+1]];saveSecOrder(ss)}
   else if(d.sren){renamingSec=d.sren;renderSections()}
   else if(d.renok){commitRename()}
-  else if(d.sdel){const s=ss[+d.sdel];if(selSection===s.id)selSection='';B.sections=ss.filter(x=>x.id!==s.id);syncCave();render();write(()=>sb.from('bar_sections').delete().eq('id',s.id),`Rayon « ${s.nom} » supprimé`)}
+  else if(d.sdel){const s=ss[+d.sdel];if(!confirm(`Supprimer le rayon « ${s.nom} » ?`))return;if(selSection===s.id)selSection='';B.sections=ss.filter(x=>x.id!==s.id);syncCave();render();write(()=>sb.from('bar_sections').delete().eq('id',s.id),`Rayon « ${s.nom} » supprimé`)}
 });
 $('#secList').addEventListener('keydown',e=>{if(e.target.id==='renInput'){if(e.key==='Enter'){e.preventDefault();commitRename()}if(e.key==='Escape'){renamingSec=null;renderSections()}}});
 $('#secList').addEventListener('focusout',e=>{if(e.target.id==='renInput')setTimeout(()=>{if(renamingSec)commitRename()},150)});
@@ -677,6 +677,7 @@ function openDrawer(id){
   for(const f of F){const el=$('#d_'+f);let v=p[f];if(f==='actif')v=p.actif?'1':'0';else if(NUMF.includes(f))v=v==null?'':String(v).replace('.',',');el.value=v??''}
   $('#dTitle').textContent=isNew?'Nouveau produit':'Fiche produit';
   $('#dDel').hidden=isNew;$('#dConfirm').hidden=true;updCalc();$('#scrim').hidden=false;setTimeout(()=>$('#d_marque').focus(),30);
+  drawerSnap=readForm(); // état de la fiche à l'ouverture : seuls les champs modifiés seront envoyés (audit)
 }
 function closeDrawer(){$('#scrim').hidden=true;editingId=null;isNew=false}
 function updCalc(){
@@ -688,14 +689,21 @@ $('#dClose').onclick=closeDrawer;$('#dCancel').onclick=closeDrawer;
 $('#scrim').addEventListener('mousedown',e=>{if(e.target.id==='scrim')closeDrawer()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#scrim').hidden)closeDrawer()});
 function readForm(){const o={};for(const f of F){const v=$('#d_'+f).value;if(f==='actif')o.actif=v==='1';else if(NUMF.includes(f))o[f]=parseNum(v);else o[f]=v.trim()}return o}
+let drawerSnap={},drawerBusy=false;
 $('#drawer').addEventListener('submit',async e=>{
-  e.preventDefault();const o=readForm();
+  e.preventDefault();if(drawerBusy)return; // verrou : un double clic ne crée pas deux fiches (audit)
+  drawerBusy=true;const btn=e.submitter||$('#drawer [type=submit]');if(btn)btn.disabled=true;
+  try{const o=readForm();
   if(!o.marque&&!o.nom){toast('Renseignez au moins la marque ou le produit.');$('#d_marque').focus();return}
   for(const f of NUMF)if(Number.isNaN(o[f])||(o[f]!=null&&o[f]<0)){toast('Vérifiez les nombres : un prix s’écrit 24 ou 24,50.');$('#d_'+f).focus();return}
   for(const f of ['stock','seuil','portions'])if(o[f]!=null)o[f]=Math.round(o[f]);
   if(isNew){o.ordre=maxOrdre(o.section)+10;if(await write(()=>sb.from('bar_produits').insert(o),'Produit ajouté')){closeDrawer();reload()}}
   else{const id=editingId;const prev=B.produits.get(id);if(prev&&prev.section!==o.section)o.ordre=maxOrdre(o.section)+10;
-    localPatch(id,o);if(await write(()=>sb.from('bar_produits').update(o).eq('id',id),'Fiche enregistrée'))closeDrawer()}
+    // seuls les champs modifiés dans la fiche : une modification faite ailleurs entre-temps n'est pas écrasée (audit)
+    const ch={};for(const k in o)if(JSON.stringify(o[k])!==JSON.stringify(drawerSnap[k]))ch[k]=o[k];if('ordre' in o)ch.ordre=o.ordre;
+    if(!Object.keys(ch).length){closeDrawer();return}
+    localPatch(id,ch);if(await write(()=>sb.from('bar_produits').update(ch).eq('id',id),'Fiche enregistrée'))closeDrawer()}
+  }finally{drawerBusy=false;if(btn)btn.disabled=false}
 });
 $('#dDel').onclick=()=>{$('#dConfirm').hidden=false};
 $('#dDelNo').onclick=()=>{$('#dConfirm').hidden=true};
@@ -740,6 +748,6 @@ async function start(){
 })();
 })();
 </script>
-<script src="commande.js?v=10"></script>
+<script src="commande.js?v=11"></script>
 </body>
 </html>
