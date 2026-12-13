@@ -89,7 +89,10 @@
     if (next) t += ` · encore ${next - n} bt pour le palier ${next}`;
     return { t, ok: n >= fr, fr };
   }
-  const label = w => [w.producteur, w.cuvee, w.appellation, w.millesime].filter(Boolean).join(' — ') + (w.format && !/^bouteille/i.test(w.format) ? ` (${w.format})` : '');
+  const label = w => [w.producteur, w.cuvee, w.appellation, w.millesime, w.couleur].filter(Boolean).join(' — ') + (w.format && !/^bouteille/i.test(w.format) ? ` (${w.format})` : '');
+  // Pastille de couleur du vin (rouge, blanc, rosé…) pour distinguer les cuvées de même nom
+  const COUL = { rouge: '#8e1b2e', 'blanc': '#efd97a', 'rosé': '#f2a2b4', effervescent: '#d8c27a', 'sans alcool': '#9aa0a6' };
+  const dot = w => { const c = (w.couleur || '').toLowerCase(), k = COUL[c]; return k ? `<i class="pastille" style="background:${k}" title="${esc(c)}"></i>` : '' };
   const lignesOf = items => items.map(({ w, qty }) => ({ id: w.id, qty, label: label(w), prixAchat: w.prixAchat ?? null }));
   function mailFor(nom, lignes, note) {
     const n = lignes.reduce((s, l) => s + l.qty, 0);
@@ -126,14 +129,28 @@
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && !ov.hidden) close() });
     badge();
   }
-  async function open() { await load(); $('#cmdOv').hidden = false; document.body.style.overflow = 'hidden'; draw() }
-  function close() { $('#cmdOv').hidden = true; document.body.style.overflow = '' }
+  // Blocage du défilement de la page derrière la fenêtre (iPhone : position fixed, sinon la page remonte)
+  let pageY = 0;
+  function lockPage() { pageY = window.scrollY; Object.assign(document.body.style, { position: 'fixed', top: -pageY + 'px', left: '0', right: '0', overflow: 'hidden' }) }
+  function unlockPage() { Object.assign(document.body.style, { position: '', top: '', left: '', right: '', overflow: '' }); window.scrollTo(0, pageY) }
+  let busy = false;
+  async function open() {
+    if (busy || !$('#cmdOv').hidden) return; busy = true;
+    try { await load() } finally { busy = false }
+    $('#cmdOv').hidden = false; lockPage(); $('#cmdBody').scrollTop = 0; draw();
+  }
+  function close() { if ($('#cmdOv').hidden) return; $('#cmdOv').hidden = true; unlockPage() }
 
-  function draw() {
+  // anchor : sélecteur d'un élément qui doit rester à la même place à l'écran après redessin
+  function draw(anchor) {
+    const body = $('#cmdBody'), top = body.scrollTop;
+    let a = anchor && body.querySelector(anchor), y0 = a ? a.getBoundingClientRect().top : null;
     document.querySelectorAll('.cmd-tabs [data-v]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.v === view)));
     const info = $('#cmdInfo');
     info.hidden = db; info.textContent = 'Les commandes sont gardées sur cet appareil uniquement, en attendant le script SQL « migration-commandes.sql ».';
-    $('#cmdBody').innerHTML = view === 'panier' ? drawPanier() : view === 'histo' ? drawHisto() : drawReglages();
+    body.innerHTML = view === 'panier' ? drawPanier() : view === 'histo' ? drawHisto() : drawReglages();
+    body.scrollTop = top;
+    if (y0 != null && (a = body.querySelector(anchor))) body.scrollTop += a.getBoundingClientRect().top - y0;
   }
 
   function drawPanier() {
@@ -144,7 +161,7 @@
       .sort(carteCmp());
     const rows = list.slice(0, 250).map(w => {
       const n = cart[w.id] || 0;
-      return `<li class="${n ? 'in' : ''}"><div class="nm"><b>${esc([w.producteur, w.cuvee].filter(Boolean).join(' · '))}</b>
+      return `<li class="${n ? 'in' : ''}"><div class="nm"><b>${dot(w)}${esc([w.producteur, w.cuvee].filter(Boolean).join(' · '))}</b>
         <small>${esc([w.appellation, w.millesime, w.format].filter(Boolean).join(' · '))}${w.actif ? '' : ' · <em>hors carte</em>'}</small>
         <small class="fo">${esc(rawF(w))}${fOf(w) !== rawF(w) ? ' → commandé chez ' + esc(fOf(w)) : ''}${w.prixAchat != null ? ' · ' + eur(w.prixAchat) + ' HT' : ''}</small></div>
         <div class="qty"><button type="button" data-q="${esc(w.id)}" data-d="-1" aria-label="Retirer une bouteille">−</button>
@@ -158,7 +175,7 @@
       const tot = items.every(i => i.w.prixAchat != null) ? items.reduce((s, i) => s + i.qty * i.w.prixAchat, 0) : null;
       const p = palierTxt(nom, n), c = cfg(nom);
       return `<article class="cg"><header><h3>${esc(nom)}</h3><span class="n">${n} bt</span></header>
-        <ul>${items.map(({ w, qty }) => `<li><span>${qty} ×</span> ${esc(label(w))}</li>`).join('')}</ul>
+        <ul>${items.map(({ w, qty }) => `<li>${dot(w)}<span>${qty} ×</span> ${esc(label(w))}</li>`).join('')}</ul>
         <p class="pal ${p.ok ? 'ok' : 'warn'}">${p.ok ? '' : `Franco non atteint (${p.fr} bt) · `}${esc(p.t)}${tot != null ? ` · ≈ ${eur(tot)} HT` : ''}</p>
         <label class="f">Remarque pour ce fournisseur<input data-note="${esc(nom)}" value="${esc(notes[nom] || '')}" placeholder="ex. livraison mardi, remplacer si rupture…"></label>
         ${c.email ? `<p class="to">À : ${esc(c.email)}</p>` : `<p class="to warn">Pas d’adresse e-mail : ajoutez-la dans l’onglet Fournisseurs (ou saisissez-la dans votre messagerie).</p>`}
@@ -209,8 +226,8 @@
   async function onClick(e) {
     const t = e.target.closest('button'); if (!t) { if (e.target.id === 'cmdOv') close(); return }
     if (t.id === 'cmdClose') return close();
-    if (t.dataset.v) { view = t.dataset.v; return draw() }
-    if (t.dataset.q) { setQty(t.dataset.q, (cart[t.dataset.q] || 0) + Number(t.dataset.d)); return draw() }
+    if (t.dataset.v) { view = t.dataset.v; $('#cmdBody').scrollTop = 0; return draw() }
+    if (t.dataset.q) { setQty(t.dataset.q, (cart[t.dataset.q] || 0) + Number(t.dataset.d)); return draw(`[data-qi="${CSS.escape(t.dataset.q)}"]`) }
     if (t.id === 'cmdLast') {
       const h = hist[0]; if (!h) return toast('Aucune commande précédente');
       return dup(h);
@@ -269,7 +286,7 @@
     const t = e.target;
     if (t.id === 'cmdF') { fF = t.value; return draw() }
     if (t.id === 'cmdOnly') { onlyCarte = t.checked; return draw() }
-    if (t.dataset.qi) { setQty(t.dataset.qi, t.value); return draw() }
+    if (t.dataset.qi) { setQty(t.dataset.qi, t.value); return draw(`[data-qi="${CSS.escape(t.dataset.qi)}"]`) }
     if (t.dataset.st) { await setStatut(t.dataset.st, t.value); toast('Statut mis à jour'); return }
     if (t.dataset.set) {
       const k = t.dataset.k; let v = t.value.trim();
