@@ -61,6 +61,12 @@
   const wines = () => [...state.wines.values()];
   const fOf = w => (w.fournisseur || '').trim() || SANS;
   const byF = (a, b) => (a === SANS) - (b === SANS) || a.localeCompare(b, 'fr');
+  // Ordre de la carte : sections dans leur ordre, puis vins dans leur ordre ; les vins sans section à la fin
+  function carteCmp() {
+    const sr = new Map([...state.sections].sort((a, b) => (a.ordre ?? 0) - (b.ordre ?? 0)).map((x, i) => [x.id, i]));
+    const r = w => sr.has(w.section) ? sr.get(w.section) : 1e6;
+    return (a, b) => r(a) - r(b) || (a.ordre ?? 0) - (b.ordre ?? 0) || (a.producteur || '').localeCompare(b.producteur || '', 'fr');
+  }
   const cfg = nom => fourn[nom] || {};
   const paliers = nom => { const p = cfg(nom).paliers; return Array.isArray(p) && p.length ? p.map(Number).filter(n => n > 0).sort((a, b) => a - b) : DEF_PALIERS };
   const franco = nom => cfg(nom).franco ?? 24;
@@ -70,6 +76,8 @@
       const w = state.wines.get(id); if (!w || !(qty > 0)) continue;
       const k = fOf(w); (g[k] = g[k] || []).push({ w, qty });
     }
+    const cmp = carteCmp();
+    for (const k in g) g[k].sort((a, b) => cmp(a.w, b.w));
     return Object.entries(g).sort((a, b) => byF(a[0], b[0]));
   }
   function palierTxt(nom, n) {
@@ -131,7 +139,7 @@
     const ql = q.toLowerCase();
     const list = wines().filter(w => (!fF || fOf(w) === fF) && (!onlyCarte || w.actif) &&
       (!ql || [w.producteur, w.cuvee, w.appellation, w.fournisseur, w.millesime, w.region].join(' ').toLowerCase().includes(ql)))
-      .sort((a, b) => byF(fOf(a), fOf(b)) || (a.producteur || '').localeCompare(b.producteur || '', 'fr'));
+      .sort(carteCmp());
     const rows = list.slice(0, 250).map(w => {
       const n = cart[w.id] || 0;
       return `<li class="${n ? 'in' : ''}"><div class="nm"><b>${esc([w.producteur, w.cuvee].filter(Boolean).join(' · '))}</b>
