@@ -13,14 +13,14 @@
   // Listes tirées de common.js : une nouvelle carte ou étiquette est sauvegardée sans retoucher ce fichier (audit)
   const CARTES_F = Object.keys(Cave.CARTES).flatMap(k => [`cartes/${k}.jpg`, `cartes/${k}-mini.jpg`]);
   const SITE = [...CARTES_F, ...(Cave.etiquettesListe ? Cave.etiquettesListe() : []), 'index.html', 'admin.html', 'bar.html', 'common.js', 'carte.css', 'config.js', 'commande.js', 'export.js', 'logo-papa.png', 'LISEZMOI.md'];
-  const TABLES = ['sections', 'vins', 'publications', 'commande_fournisseurs', 'commandes', 'historique', 'bar_sections', 'bar_produits', 'bar_commandes', 'paniers'];
-  const RESTORE_ORDER = ['sections', 'vins', 'commande_fournisseurs', 'commandes', 'publications', 'bar_sections', 'bar_produits', 'bar_commandes', 'paniers'];
+  const TABLES = ['admins', 'sections', 'vins', 'publications', 'commande_fournisseurs', 'commandes', 'historique', 'bar_sections', 'bar_produits', 'bar_commandes', 'paniers'];
+  const RESTORE_ORDER = ['admins', 'sections', 'vins', 'commande_fournisseurs', 'commandes', 'publications', 'bar_sections', 'bar_produits', 'bar_commandes', 'paniers'];
 
   /* ---------- lecture ---------- */
   async function readTable(t) {
     const out = [];
     for (let from = 0; ; from += 1000) {
-      const pk = t === 'commande_fournisseurs' ? 'nom' : t === 'paniers' ? 'cote' : 'id';
+      const pk = t === 'commande_fournisseurs' ? 'nom' : t === 'paniers' ? 'cote' : t === 'admins' ? 'email' : 'id';
       const r = await sb.from(t).select('*').order(pk).range(from, from + 999); // ordre stable entre les pages
       if (r.error) return { error: r.error.message, rows: out };
       out.push(...(r.data || []));
@@ -85,7 +85,7 @@ begin;
       if (!tables[t] || tables[t].error) { s += `\n-- ${t} : NON EXPORTÉE (${tables[t] ? tables[t].error : 'absente'}), rien à restaurer\n`; continue } // pas de table tronquée (audit)
       const rows = tables[t].rows;
       if (!rows || !rows.length) continue;
-      const pk = t === 'commande_fournisseurs' ? 'nom' : t === 'paniers' ? 'cote' : 'id';
+      const pk = t === 'commande_fournisseurs' ? 'nom' : t === 'paniers' ? 'cote' : t === 'admins' ? 'email' : 'id';
       s += `\n-- ${t} : ${rows.length} ligne(s)\ninsert into public.${t}\n  select * from jsonb_populate_recordset(null::public.${t}, ${q(JSON.stringify(rows))}::jsonb)\non conflict (${pk}) do nothing;\n`;
       if (t === 'commandes' || t === 'publications' || t === 'bar_commandes') s += `select setval(pg_get_serial_sequence('public.${t}','id'), (select coalesce(max(id),1) from public.${t}));\n`;
     }

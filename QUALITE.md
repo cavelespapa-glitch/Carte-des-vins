@@ -30,7 +30,7 @@ S'y ajoutent les contrôles de base : syntaxe de tous les scripts, fichiers appe
 | Bar I5 | Commande mixte en mode local : la partie de l'autre back office disparaît | Corrigé : envoi mixte refusé sans la base | — |
 | Bar I6, Admin 4 | Fiche enregistrée depuis un formulaire périmé (écrase les modifications des autres) | Corrigé : seuls les champs modifiés sont envoyés | Q6 |
 | Bar I7, Admin mineur | Double envoi de fiche = produit ou vin en double | Corrigé : verrou + bouton désactivé | Q6 |
-| Bar I8 | Schéma de la base absent du dépôt : reconstruction impossible | **À faire (A1)** | — |
+| Bar I8 | Schéma de la base absent du dépôt : reconstruction impossible | Corrigé : `supabase/schema.sql` relevé sur la base en service ; recréation + restauration testées | Q2 |
 | Bar I9 | Mail long tronqué par certaines messageries | Corrigé : au-delà de 1800 caractères, corps copié dans le presse-papiers | Q5 |
 | Admin 1 | Sauvegarde sans Corse, Languedoc, étiquettes | Corrigé : listes tirées de common.js, étiquettes incluses | Q1 |
 | Admin 2 | Tables du bar et paniers absentes de la sauvegarde | Déjà corrigé avant l'audit (vérifié) | Q2 |
@@ -57,7 +57,9 @@ S'y ajoutent les contrôles de base : syntaxe de tous les scripts, fichiers appe
 
 | Action | Pourquoi | Qui |
 |---|---|---|
-| **A1** Verser le schéma de la base dans `supabase/schema.sql` (Supabase › Database › Backups, ou `supabase db dump --schema public`), avec `est_admin()`, `publier()`, `apercu_carte()` et la RLS de `vins` | Sans lui, une base perdue ne peut pas être recréée ; la sécurité réelle (RLS) n'est pas vérifiable | Sommelier (accès Supabase) |
+| ~~A1~~ Schéma de la base dans le dépôt | **Fait le 13/12/2026** : `supabase/schema.sql`. Sécurité vérifiée : RLS active sur les 11 tables ; seule `publications` est lisible sans connexion ; prix d'achat, stock et notes absents de la carte publiée (`_carte_brouillon`) | — |
+| A6 Retirer les droits par défaut inutiles (`revoke truncate, trigger, references on all tables in schema public from anon;`) et la fonction `is_admin()` qui n'est plus appelée | Hygiène : ces droits ne sont pas utilisables depuis le site, mais n'ont pas lieu d'être | Optionnel, après relecture |
+| A7 Relever à nouveau le schéma après toute modification de la base | Garder `schema.sql` fidèle | À chaque migration |
 | **A2** Sauvegarder aussi les tables privées (brouillon, bar, commandes) : bouton « Exporter tout » au moins une fois par semaine | La sauvegarde quotidienne GitHub ne copie que la carte publiée | Sommelier |
 | A3 | Réordonnancement en une seule requête (fonction SQL) | Après A1 |
 | A4 | Contrôle `droit de bouchon ≤ prix sur table` dans la fiche | Prochaine évolution |
