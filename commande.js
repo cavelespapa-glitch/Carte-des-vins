@@ -182,7 +182,8 @@
       return `<li><div><b>${esc(h.fournisseur)}</b> · ${n} bt · ${h.cree_le ? new Date(h.cree_le).toLocaleDateString('fr-FR') : 'aujourd’hui'}
         <small>${esc(ls_.map(l => `${l.qty} × ${l.label}`).join(' ; '))}</small>${h.note ? `<small><em>${esc(h.note)}</em></small>` : ''}</div>
         <div class="acts"><select data-st="${esc(h.id)}" aria-label="Statut">${ST.map(s => `<option${s === h.statut ? ' selected' : ''}>${s}</option>`).join('')}</select>
-        <button class="btn" type="button" data-dup="${esc(h.id)}">Remettre au panier</button></div></li>`;
+        <button class="btn" type="button" data-dup="${esc(h.id)}">Remettre au panier</button>
+        <button class="btn danger" type="button" data-fin="${esc(h.id)}">Terminer</button></div></li>`;
     }).join('')}</ul>`;
   }
 
@@ -229,6 +230,26 @@
       return;
     }
     if (t.dataset.dup) { const h = hist.find(x => String(x.id) === t.dataset.dup); if (h) dup(h) }
+    if (t.dataset.fin) {
+      // 1er clic : demande confirmation ; 2e clic (dans les 4 s) : supprime la commande
+      if (t.dataset.armed !== '1') {
+        t.dataset.armed = '1'; t.textContent = 'Confirmer la suppression';
+        clearTimeout(t._fin); t._fin = setTimeout(() => { t.dataset.armed = ''; t.textContent = 'Terminer' }, 4000);
+        return;
+      }
+      clearTimeout(t._fin); t.disabled = true;
+      if (await delCmd(t.dataset.fin)) { toast('Commande terminée et retirée de l’historique'); draw() }
+      else { t.disabled = false; t.dataset.armed = ''; t.textContent = 'Terminer' }
+    }
+  }
+  async function delCmd(id) {
+    if (db) {
+      const r = await sb.from('commandes').delete().eq('id', id);
+      if (r && r.error) { toast('Suppression impossible'); return false }
+    }
+    hist = hist.filter(x => String(x.id) !== String(id));
+    if (!db) ls.set('hist', hist);
+    return true;
   }
   function dup(h) {
     let miss = 0;
