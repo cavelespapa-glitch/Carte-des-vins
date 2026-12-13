@@ -6,7 +6,9 @@
   if (!window.Cave) return;
   const { sb, state, esc } = Cave;
   const $ = s => document.querySelector(s);
-  const LS = k => 'papa.cmd.' + k;
+  // Réglages propres à chaque back office (vin par défaut ; le back office bar définit window.CMD_CONF)
+  const K = Object.assign({ table: 'commandes', cle: 'papa.cmd.', sujet: 'Commande Les Papa', horsListe: 'hors carte', seulActifs: 'Sur la carte seulement' }, window.CMD_CONF || {});
+  const LS = k => K.cle + k;
   const ls = {
     get(k, d) { try { const v = localStorage.getItem(LS(k)); return v ? JSON.parse(v) : d } catch (e) { return d } },
     set(k, v) { try { localStorage.setItem(LS(k), JSON.stringify(v)) } catch (e) {} }
@@ -28,7 +30,7 @@
     try {
       const [a, b] = await Promise.all([
         sb.from('commande_fournisseurs').select('*'),
-        sb.from('commandes').select('*').order('cree_le', { ascending: false }).limit(200)
+        sb.from(K.table).select('*').order('cree_le', { ascending: false }).limit(200)
       ]);
       if (a.error || b.error) throw a.error || b.error;
       db = true; fourn = {}; (a.data || []).forEach(r => fourn[r.nom] = r); hist = b.data || [];
@@ -44,7 +46,7 @@
   async function saveCmd(c) {
     if (db) {
       const row = { cree_le: new Date().toISOString(), fournisseur: c.fournisseur, lignes: c.lignes, statut: c.statut, note: c.note || null, envoye_le: c.envoye_le || null };
-      const r = await sb.from('commandes').insert(row);
+      const r = await sb.from(K.table).insert(row);
       if (r && r.error) { toast('Commande non enregistrée'); return false }
       await load();
     } else { hist.unshift({ id: 'l' + Date.now(), cree_le: new Date().toISOString(), ...c }); ls.set('hist', hist) }
@@ -53,7 +55,7 @@
   async function setStatut(id, statut) {
     const h = hist.find(x => String(x.id) === String(id)); if (!h) return;
     h.statut = statut; if (statut === 'envoyée' && !h.envoye_le) h.envoye_le = new Date().toISOString();
-    if (db) await sb.from('commandes').update({ statut, envoye_le: h.envoye_le || null }).eq('id', h.id); else ls.set('hist', hist);
+    if (db) await sb.from(K.table).update({ statut, envoye_le: h.envoye_le || null }).eq('id', h.id); else ls.set('hist', hist);
   }
   const persistCart = () => { ls.set('panier', cart); badge() };
 
@@ -99,7 +101,7 @@
     const txt = lignes.map(l => `- ${l.qty} × ${l.label}`).join('\n') + (note ? `\n\nRemarque : ${note}` : '');
     const body = (cfg(nom).modele || DEF_MODELE).replace('{lignes}', txt).replace('{bouteilles}', n).replace('{fournisseur}', nom)
       .replace('{contact}', cfg(nom).contact || '').replace('{date}', new Date().toLocaleDateString('fr-FR'));
-    const subject = `Commande Les Papa — ${new Date().toLocaleDateString('fr-FR')} — ${n} bt`;
+    const subject = `${K.sujet} — ${new Date().toLocaleDateString('fr-FR')} — ${n} bt`;
     return { subject, body, to: cfg(nom).email || '' };
   }
 
@@ -164,7 +166,7 @@
     const rows = list.slice(0, 250).map(w => {
       const n = cart[w.id] || 0;
       return `<li class="${n ? 'in' : ''}"><div class="nm"><b>${dot(w)}${esc([w.producteur, w.cuvee].filter(Boolean).join(' · '))}</b>
-        <small>${esc([w.appellation, w.millesime, w.format].filter(Boolean).join(' · '))}${w.actif ? '' : ' · <em>hors carte</em>'}</small>
+        <small>${esc([w.appellation, w.millesime, w.format].filter(Boolean).join(' · '))}${w.actif ? '' : ` · <em>${esc(K.horsListe)}</em>`}</small>
         <small class="fo">${esc(rawF(w))}${fOf(w) !== rawF(w) ? ' → commandé chez ' + esc(fOf(w)) : ''}${w.prixAchat != null ? ' · ' + eur(w.prixAchat) + ' HT' : ''}</small></div>
         <div class="qty"><button type="button" data-q="${esc(w.id)}" data-d="-12" aria-label="Retirer 12 bouteilles">−12</button>
         <button type="button" data-q="${esc(w.id)}" data-d="-6" aria-label="Retirer 6 bouteilles">−6</button>
@@ -189,7 +191,7 @@
     return `<div class="cmd-grid"><div class="cmd-list">
       <div class="cmd-filters"><input type="search" id="cmdQ" placeholder="Rechercher un vin, un producteur…" value="${esc(q)}" aria-label="Rechercher">
         <select id="cmdF" aria-label="Fournisseur"><option value="">Tous les fournisseurs</option>${fs.map(f => `<option${f === fF ? ' selected' : ''}>${esc(f)}</option>`).join('')}</select>
-        <label class="chk"><input type="checkbox" id="cmdOnly"${onlyCarte ? ' checked' : ''}> Sur la carte seulement</label>
+        <label class="chk"><input type="checkbox" id="cmdOnly"${onlyCarte ? ' checked' : ''}> ${esc(K.seulActifs)}</label>
         <button class="btn" type="button" id="cmdLast">Reprendre la dernière commande</button></div>
       <ul class="cmd-wines">${rows || '<li class="empty">Aucun vin trouvé.</li>'}</ul>
       ${list.length > 250 ? '<p class="muted">250 premiers résultats : affinez la recherche.</p>' : ''}</div>
@@ -267,7 +269,7 @@
   }
   async function delCmd(id) {
     if (db) {
-      const r = await sb.from('commandes').delete().eq('id', id);
+      const r = await sb.from(K.table).delete().eq('id', id);
       if (r && r.error) { toast('Suppression impossible'); return false }
     }
     hist = hist.filter(x => String(x.id) !== String(id));
