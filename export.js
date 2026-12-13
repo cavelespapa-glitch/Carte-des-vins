@@ -192,7 +192,7 @@ commandes). Gardez-le sur votre PC ou un support personnel, ne le publiez pas.
       } else {
         const url = URL.createObjectURL(zip(files.map(([p, d]) => [folder + '/' + p, d])));
         const a = document.createElement('a'); a.href = url; a.download = folder + '.zip'; document.body.appendChild(a); a.click(); a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        setTimeout(() => URL.revokeObjectURL(url), 600000); // 10 min : laisse le temps de répondre à la fenêtre « Enregistrer sous »
         toast(`Sauvegarde téléchargée (${folder}.zip) : ${nb} vins.` + (errs.length ? ` Non exporté : ${errs.join(', ')}.` : ' Décompressez-la dans le dossier de votre choix.'));
       }
       try { localStorage.setItem('papa.export.last', new Date().toISOString()) } catch (e) {}
