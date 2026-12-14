@@ -85,9 +85,10 @@ masks = {}
 for k, codes in A.items():
     cl = [c for c in communes if c.startswith('32')] + codes[1:] if codes[0] == '32*' else codes
     import sys; sys.path.insert(0, '/tmp/data'); from resolve import resolve
+    perdus = [c for c in cl if resolve(c, communes) is None]
     cl = sorted({resolve(c, communes) for c in cl} - {None})
     masks[k] = down(poly_mask([communes[c][1] for c in cl if c in communes]))
-    print(k, len(cl), sum(c not in communes for c in cl))
+    print(k, len(cl), 'non résolus :', perdus)
 np.savez('/tmp/lo/aires.npz', **{k.replace("'", "_"): v for k, v in masks.items()})
 json.dump({c: communes[c][0] for c in communes}, open('/tmp/lo/names.json', 'w'), ensure_ascii=False)
 

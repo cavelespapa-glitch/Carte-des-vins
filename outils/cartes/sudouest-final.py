@@ -35,6 +35,7 @@ P[OY:OY + H, OX:OX + W] = mp
 P[OY + H, OX:OX + W] = mp[-1]
 page = Image.fromarray(P)
 d = ImageDraw.Draw(page)
+import sys; sys.path.insert(0, '/tmp/data'); from etiquettes import suivre, rapport; suivre(d)
 
 # title
 d.text((900, 272), 'Le Sud-Ouest', font=serif(104), fill=(40, 35, 28), anchor='mm')
@@ -79,12 +80,12 @@ def city(lon, lat, name, side='r', pref=False, dx=0, dy=0, small=False):
 for (lon, lat, t, s, c) in [
     (0.55, 42.86, 'P  y  r  é  n  é  e  s', 30, GREY), (0.75, 42.56, 'E S P A G N E', 26, (150, 120, 115)),
     (1.53, 42.50, 'ANDORRE', 16, (150, 120, 115)), (2.25, 45.05, 'Massif\ncentral', 30, GREY),
-    (-0.95, 44.20, 'Landes de\nGascogne', 28, GREY), (0.35, 43.62, 'Gascogne', 34, GREY),
+    (-0.95, 44.20, 'Landes de\nGascogne', 28, GREY), 
     (0.25, 45.25, 'Périgord', 30, GREY), (1.70, 44.68, 'Quercy', 30, GREY),
-    (-0.35, 45.05, 'Bordelais\n(voir sa carte)', 22, GREY), ]:
+    (-0.60, 45.22, 'Bordelais\n(voir sa carte)', 22, GREY), ]:
     halo_text((X(lon), Y(lat)), t, serif_i(s), fill=c, sw=2)
-for (lon, lat, t) in [(0.85, 44.98, 'Dordogne'), (0.33, 44.38, 'Garonne'), (1.78, 44.52, 'Lot'),
-                      (1.55, 43.83, 'Tarn'), (-0.80, 43.80, 'Adour')]:
+for (lon, lat, t) in [(0.85, 44.98, 'Dordogne'), (0.33, 44.38, 'Garonne'), (2.00, 44.56, 'Lot'),
+                      (1.55, 43.83, 'Tarn'), (-0.85, 43.80, 'Adour')]:
     halo_text((X(lon), Y(lat)), t, serif_i(22), fill=TEAL, sw=2)
 # océan, mer
 lbl = Image.new('RGBA', (900, 60), (0, 0, 0, 0)); ImageDraw.Draw(lbl).text((450, 30), 'O C É A N    A T L A N T I Q U E', font=serif(24), fill=TEAL + (255,), anchor='mm')
@@ -94,12 +95,12 @@ halo_text((X(-1.62), Y(45.95)), 'Golfe de\nGascogne', serif_i(20), fill=TEAL, sw
 # villes
 for (lon, lat, n, side, pref, dx, dy) in [
     (-0.5792, 44.8378, 'Bordeaux', 'b', True, 0, 0), (0.7184, 45.1846, 'Périgueux', 'r', True, 0, 0),
-    (0.6176, 44.2033, 'Agen', 'r', True, 0, 0), (1.4416, 44.4475, 'Cahors', 'r', True, 0, -14), (1.3550, 44.0176, 'Montauban', 'l', True, 0, 0),
+    (0.6176, 44.2033, 'Agen', 'r', True, 0, 0), (1.4416, 44.4475, 'Cahors', 'r', True, 0, -14), (1.3550, 44.0176, 'Montauban', 'b', True, 0, 0),
     (1.4442, 43.6047, 'Toulouse', 'b', True, 0, 0), (2.1480, 43.9289, 'Albi', 'r', True, 0, 10), (2.5753, 44.3506, 'Rodez', 'r', True, 0, 0),
     (0.5858, 43.6460, 'Auch', 'r', True, 0, 0), (-0.4999, 43.8936, 'Mont-de-Marsan', 'l', True, 0, 0), (-0.3708, 43.2951, 'Pau', 'b', True, 0, 0),
     (0.0781, 43.2328, 'Tarbes', 'r', True, 0, 0), (-1.4748, 43.4929, 'Bayonne', 'r', False, 0, 6), (0.1650, 44.4997, 'Marmande', 'b', False, 0, 0),
     (3.0780, 44.0980, 'Millau', 'l', False, 0, -14), (1.6050, 42.9650, 'Foix', 'r', True, 0, 0),
-    (0.1560, 45.6480, 'Angoulême', 'r', True, 0, 0), (1.5330, 45.1590, 'Brive', 'r', False, 0, 0),
+    (0.1560, 45.6480, 'Angoulême', 'r', True, 0, 0),
     (-0.0500, 43.0950, 'Lourdes', 'r', False, 0, 0)]:
     city(lon, lat, n, side, pref=pref, dx=dx, dy=dy)
 
@@ -135,7 +136,7 @@ lab((1520, 1040), 'Côtes de\nMillau', 22, anchor_pt=(1540, 965))
 lab((560, 1085), 'Saint-Mont', 24, anchor_pt=(615, 1155))
 lab((600, 1300), 'Madiran\nPacherenc', 24, anchor_pt=(560, 1215))
 lab((400, 1080), 'Tursan', 24, anchor_pt=(465, 1140))
-lab((280, 1250), 'Béarn', 26, anchor_pt=(330, 1260))
+lab((330, 1325), 'Béarn', 26, anchor_pt=(360, 1270))
 lab((470, 1420), 'Jurançon', 26, anchor_pt=(435, 1345))
 lab((240, 1480), 'Irouléguy', 26, anchor_pt=(195, 1385))
 halo_text((800, 1060), 'Côtes de Gascogne', serif_i(26), fill=(100, 88, 160), sw=3)
@@ -196,5 +197,6 @@ for i, t in enumerate(['Aires tracées par commune (INAO, aires géographiques d
 
 sx_, sy_ = bx0 + 34, by0 + 472
 d.polygon([(sx_ + (9 if i % 2 == 0 else 4) * math.cos(math.radians(-90 + 36 * i)), sy_ + (9 if i % 2 == 0 else 4) * math.sin(math.radians(-90 + 36 * i))) for i in range(10)], fill=(196, 150, 30), outline=(90, 66, 20))
+rapport('sudouest', '/tmp/so/sudouest-controle-etiquettes.json', (OX, OY, OX + W, OY + H + 2))
 page.save('/tmp/so/sudouest.jpg', quality=90, subsampling=0)
 page.resize((720, 900), Image.LANCZOS).save('/tmp/so/sudouest-mini.jpg', quality=88)

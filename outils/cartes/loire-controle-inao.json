@@ -1,0 +1,323 @@
+{
+ "carte": "loire",
+ "source": "INAO, aires géographiques des AOC/AOP et IGP (data.gouv.fr, 2025-10-09)",
+ "aires_json_sha256": "7d2e38b97393edc88005b48dd55c21cdda0f62b25542b4f89b6839fa58a3fc24",
+ "appellations": {
+  "Muscadet": {
+   "communes_inao": 79,
+   "directes": 68,
+   "fusionnees": {
+    "44004": "44163 Vair-sur-Loire",
+    "44008": "44029 Divatte-sur-Loire",
+    "49040": "49069 Orée d'Anjou",
+    "49075": "49244 Mauges-sur-Loire",
+    "49126": "49069 Orée d'Anjou",
+    "49172": "49069 Orée d'Anjou",
+    "49177": "49069 Orée d'Anjou",
+    "49273": "49301 Sèvremoine",
+    "49276": "49244 Mauges-sur-Loire",
+    "49349": "49301 Sèvremoine",
+    "49360": "49069 Orée d'Anjou"
+   },
+   "non_resolues": []
+  },
+  "Muscadet Sèvre et Maine": {
+   "communes_inao": 23,
+   "directes": 21,
+   "fusionnees": {
+    "49273": "49301 Sèvremoine",
+    "49349": "49301 Sèvremoine"
+   },
+   "non_resolues": []
+  },
+  "Muscadet Coteaux de la Loire": {
+   "communes_inao": 22,
+   "directes": 13,
+   "fusionnees": {
+    "44004": "44163 Vair-sur-Loire",
+    "44008": "44029 Divatte-sur-Loire",
+    "49040": "49069 Orée d'Anjou",
+    "49075": "49244 Mauges-sur-Loire",
+    "49126": "49069 Orée d'Anjou",
+    "49172": "49069 Orée d'Anjou",
+    "49177": "49069 Orée d'Anjou",
+    "49276": "49244 Mauges-sur-Loire",
+    "49360": "49069 Orée d'Anjou"
+   },
+   "non_resolues": []
+  },
+  "Muscadet Côtes de Grandlieu": {
+   "communes_inao": 18,
+   "directes": 18,
+   "fusionnees": {},
+   "non_resolues": []
+  },
+  "Fiefs Vendéens": {
+   "communes_inao": 19,
+   "directes": 18,
+   "fusionnees": {
+    "85043": "85213 Rives de l'Yon"
+   },
+   "non_resolues": []
+  },
+  "Anjou": {
+   "communes_inao": 150,
+   "directes": 93,
+   "fusionnees": {
+    "79044": "79063 Val en Vignes",
+    "49001": "49050 Brissac Loire Aubance",
+    "49040": "49069 Orée d'Anjou",
+    "49047": "49125 Doué-en-Anjou",
+    "49059": "49373 Lys-Haut-Layon",
+    "49066": "49345 Bellevigne-en-Layon",
+    "49071": "49092 Chemillé-en-Anjou",
+    "49075": "49244 Mauges-sur-Loire",
+    "49078": "49050 Brissac Loire Aubance",
+    "49091": "49050 Brissac Loire Aubance",
+    "49094": "49261 Gennes-Val-de-Loire",
+    "49104": "49125 Doué-en-Anjou",
+    "49115": "49050 Brissac Loire Aubance",
+    "49126": "49069 Orée d'Anjou",
+    "49133": "49345 Bellevigne-en-Layon",
+    "49134": "49345 Bellevigne-en-Layon",
+    "49139": "49194 Mazé-Milon",
+    "49141": "49125 Doué-en-Anjou",
+    "49142": "49373 Lys-Haut-Layon",
+    "49149": "49261 Gennes-Val-de-Loire",
+    "49154": "49261 Gennes-Val-de-Loire",
+    "49169": "49092 Chemillé-en-Anjou",
+    "49172": "49069 Orée d'Anjou",
+    "49177": "49069 Orée d'Anjou",
+    "49181": "49003 Tuffalun",
+    "49185": "49163 Jarzé Villages",
+    "49186": "49050 Brissac Loire Aubance",
+    "49190": "49244 Mauges-sur-Loire",
+    "49191": "49086 Terranjou",
+    "49198": "49125 Doué-en-Anjou",
+    "49204": "49244 Mauges-sur-Loire",
+    "49207": "49125 Doué-en-Anjou",
+    "49212": "49244 Mauges-sur-Loire",
+    "49227": "49086 Terranjou",
+    "49230": "49003 Tuffalun",
+    "49232": "49373 Lys-Haut-Layon",
+    "49238": "49323 Verrières-en-Anjou",
+    "49256": "49345 Bellevigne-en-Layon",
+    "49265": "49292 Val-du-Layon",
+    "49276": "49244 Mauges-sur-Loire",
+    "49279": "49261 Gennes-Val-de-Loire",
+    "49282": "49125 Doué-en-Anjou",
+    "49290": "49167 Garennes sur Loire",
+    "49295": "49244 Mauges-sur-Loire",
+    "49297": "49244 Mauges-sur-Loire",
+    "49317": "49050 Brissac Loire Aubance",
+    "49318": "49050 Brissac Loire Aubance",
+    "49322": "49029 Blaison-Saint-Sulpice",
+    "49327": "49050 Brissac Loire Aubance",
+    "49342": "49373 Lys-Haut-Layon",
+    "49346": "49261 Gennes-Val-de-Loire",
+    "49348": "49373 Lys-Haut-Layon",
+    "49356": "49373 Lys-Haut-Layon",
+    "49153": "49092 Chemillé-en-Anjou",
+    "49360": "49069 Orée d'Anjou",
+    "49363": "49050 Brissac Loire Aubance",
+    "49365": "49125 Doué-en-Anjou"
+   },
+   "non_resolues": []
+  },
+  "Coteaux du Layon": {
+   "communes_inao": 27,
+   "directes": 10,
+   "fusionnees": {
+    "49047": "49125 Doué-en-Anjou",
+    "49066": "49345 Bellevigne-en-Layon",
+    "49071": "49092 Chemillé-en-Anjou",
+    "49104": "49125 Doué-en-Anjou",
+    "49133": "49345 Bellevigne-en-Layon",
+    "49134": "49345 Bellevigne-en-Layon",
+    "49142": "49373 Lys-Haut-Layon",
+    "49169": "49092 Chemillé-en-Anjou",
+    "49191": "49086 Terranjou",
+    "49232": "49373 Lys-Haut-Layon",
+    "49256": "49345 Bellevigne-en-Layon",
+    "49265": "49292 Val-du-Layon",
+    "49282": "49125 Doué-en-Anjou",
+    "49342": "49373 Lys-Haut-Layon",
+    "49348": "49373 Lys-Haut-Layon",
+    "49356": "49373 Lys-Haut-Layon",
+    "49365": "49125 Doué-en-Anjou"
+   },
+   "non_resolues": []
+  },
+  "Coteaux de l'Aubance": {
+   "communes_inao": 10,
+   "directes": 7,
+   "fusionnees": {
+    "49290": "49167 Garennes sur Loire",
+    "49318": "49050 Brissac Loire Aubance",
+    "49363": "49050 Brissac Loire Aubance"
+   },
+   "non_resolues": []
+  },
+  "Savennières": {
+   "communes_inao": 3,
+   "directes": 3,
+   "fusionnees": {},
+   "non_resolues": []
+  },
+  "Saumur": {
+   "communes_inao": 31,
+   "directes": 28,
+   "fusionnees": {
+    "49141": "49125 Doué-en-Anjou",
+    "49198": "49125 Doué-en-Anjou",
+    "49365": "49125 Doué-en-Anjou"
+   },
+   "non_resolues": []
+  },
+  "Saumur-Champigny": {
+   "communes_inao": 8,
+   "directes": 8,
+   "fusionnees": {},
+   "non_resolues": []
+  },
+  "Bourgueil": {
+   "communes_inao": 8,
+   "directes": 7,
+   "fusionnees": {
+    "37120": "37232 Coteaux-sur-Loire"
+   },
+   "non_resolues": []
+  },
+  "Saint-Nicolas-de-Bourgueil": {
+   "communes_inao": 1,
+   "directes": 1,
+   "fusionnees": {},
+   "non_resolues": []
+  },
+  "Vouvray": {
+   "communes_inao": 8,
+   "directes": 8,
+   "fusionnees": {},
+   "non_resolues": []
+  },
+  "Montlouis-sur-Loire": {
+   "communes_inao": 3,
+   "directes": 3,
+   "fusionnees": {},
+   "non_resolues": []
+  },
+  "Cheverny": {
+   "communes_inao": 24,
+   "directes": 24,
+   "fusionnees": {},
+   "non_resolues": []
+  },
+  "Coteaux du Loir": {
+   "communes_inao": 21,
+   "directes": 18,
+   "fusionnees": {
+    "72203": "72071 Montval-sur-Loir",
+    "72240": "72262 Loir en Vallée",
+    "72384": "72071 Montval-sur-Loir"
+   },
+   "non_resolues": []
+  },
+  "Coteaux du Vendômois": {
+   "communes_inao": 27,
+   "directes": 27,
+   "fusionnees": {},
+   "non_resolues": []
+  },
+  "Sancerre": {
+   "communes_inao": 14,
+   "directes": 14,
+   "fusionnees": {},
+   "non_resolues": []
+  },
+  "Pouilly-Fumé": {
+   "communes_inao": 7,
+   "directes": 7,
+   "fusionnees": {},
+   "non_resolues": []
+  },
+  "Menetou-Salon": {
+   "communes_inao": 10,
+   "directes": 10,
+   "fusionnees": {},
+   "non_resolues": []
+  },
+  "Quincy": {
+   "communes_inao": 2,
+   "directes": 2,
+   "fusionnees": {},
+   "non_resolues": []
+  },
+  "Reuilly": {
+   "communes_inao": 6,
+   "directes": 6,
+   "fusionnees": {},
+   "non_resolues": []
+  },
+  "Coteaux du Giennois": {
+   "communes_inao": 14,
+   "directes": 14,
+   "fusionnees": {},
+   "non_resolues": []
+  },
+  "Châteaumeillant": {
+   "communes_inao": 7,
+   "directes": 7,
+   "fusionnees": {},
+   "non_resolues": []
+  },
+  "Orléans": {
+   "communes_inao": 13,
+   "directes": 13,
+   "fusionnees": {},
+   "non_resolues": []
+  },
+  "Haut-Poitou": {
+   "communes_inao": 31,
+   "directes": 25,
+   "fusionnees": {
+    "86030": "86281 Saint Martin la Pallu",
+    "86060": "86281 Saint Martin la Pallu",
+    "86071": "86281 Saint Martin la Pallu",
+    "86146": "86115 Jaunay-Marigny",
+    "86208": "86053 Champigny en Rochereau",
+    "86219": "86019 Beaumont Saint-Cyr"
+   },
+   "non_resolues": []
+  },
+  "Saint-Pourçain": {
+   "communes_inao": 19,
+   "directes": 19,
+   "fusionnees": {},
+   "non_resolues": []
+  },
+  "Touraine": {
+   "communes_inao": 143,
+   "directes": 139,
+   "fusionnees": {
+    "37120": "37232 Coteaux-sur-Loire",
+    "37227": "37232 Coteaux-sur-Loire",
+    "41023": "41151 Montrichard Val de Cher",
+    "41033": "41142 Valencisse"
+   },
+   "non_resolues": []
+  },
+  "Chinon": {
+   "communes_inao": 26,
+   "directes": 26,
+   "fusionnees": {},
+   "non_resolues": []
+  },
+  "Côtes d'Auvergne": {
+   "communes_inao": 59,
+   "directes": 59,
+   "fusionnees": {},
+   "non_resolues": []
+  }
+ },
+ "non_resolus": 0
+}

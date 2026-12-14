@@ -16,8 +16,18 @@ Ce registre suit chaque défaut relevé par les audits du 13 décembre 2026 (adm
 | Q8 | Écriture Supabase dont le résultat `{error}` est ignoré |
 | Q9 | Clé secrète Supabase dans le code du navigateur |
 | Q10 | Page ou migration non citée dans LISEZMOI.md |
+| Q11 | Carte INAO dont une commune n'a pas de contour (aire trouée), ou liste de communes modifiée sans nouveau contrôle |
+| Q12 | Carte où un texte chevauche un autre texte, un filet de rappel ou un point de ville (ex. « Moulins » sur « Saint-Pourçain »), ou image modifiée sans nouveau contrôle |
 
 S'y ajoutent les contrôles de base : syntaxe de tous les scripts, fichiers appelés présents, même `?v=` partout, chaque carte avec ses deux images.
+
+## Contrôle des cartes (Q11, Q12)
+
+Chaque carte dessinée à partir de l'INAO a deux rapports dans `outils/cartes/` :
+- `<carte>-controle-inao.json` : pour chaque appellation, communes de la liste INAO, contours trouvés directement, communes fusionnées rattachées à leur commune nouvelle (code ancien → code actuel), communes sans contour (doit être 0). Le rattachement suit l'historique INSEE (`resolve.py`).
+- `<carte>-controle-etiquettes.json` : nombre de textes et liste des chevauchements (doit être vide), produit par `etiquettes.py` pendant le dessin.
+
+Corrigé le 14/12/2026 : Loire (15 communes perdues, Anjou et Muscadet troués), Sud-Ouest (Marcillac), chevauchements sur les trois cartes (Moulins / Saint-Pourçain, Aix / Coteaux d'Aix, Bourges, Le Mans, Poitiers…).
 
 ## Constats importants
 

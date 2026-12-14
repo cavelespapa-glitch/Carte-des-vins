@@ -35,6 +35,7 @@ P[OY:OY + H, OX:OX + W] = mp
 P[OY + H, OX:OX + W] = mp[-1]
 page = Image.fromarray(P)
 d = ImageDraw.Draw(page)
+import sys; sys.path.insert(0, '/tmp/data'); from etiquettes import suivre, rapport; suivre(d)
 
 # title
 d.text((900, 272), 'Le Val de Loire', font=serif(104), fill=(40, 35, 28), anchor='mm')
@@ -77,14 +78,14 @@ def city(lon, lat, name, side='r', pref=False, dx=0, dy=0, small=False):
 
 
 # grandes régions (comme la carte modèle)
-for (lon, lat, t, s) in [(-1.75, 47.62, 'Pays nantais', 40), (-0.80, 47.98, 'Anjou\n& Saumur', 40), (0.95, 47.05, 'Touraine', 40),
-                         (2.55, 47.62, 'Centre', 40), (-1.25, 46.35, 'Fiefs Vendéens', 32), (2.55, 45.62, 'Auvergne', 34)]:
+for (lon, lat, t, s) in [(-1.75, 47.80, 'Pays nantais', 40), (-0.80, 47.98, 'Anjou\n& Saumur', 40), (0.95, 47.05, 'Touraine', 40),
+                         (2.55, 47.62, 'Centre', 40), (-1.25, 46.35, 'Fiefs Vendéens', 32), (2.25, 45.62, 'Auvergne', 34)]:
     halo_text((X(lon), Y(lat)), t, serif(s), fill=(52, 46, 38), sw=3)
-for (lon, lat, t, s) in [(-1.2, 48.55, 'Bretagne', 26), (0.0, 48.75, 'Normandie', 26), (1.6, 48.35, 'Beauce', 26),
+for (lon, lat, t, s) in [(-1.2, 48.55, 'Bretagne', 26), (-0.6, 48.90, 'Normandie', 26), (1.6, 48.35, 'Beauce', 26),
                          (2.05, 46.25, 'Berry', 24), (0.9, 45.75, 'Limousin', 24), (1.9, 47.45, 'Sologne', 24)]:
     halo_text((X(lon), Y(lat)), t, serif_i(s), fill=GREY, sw=2)
 for (lon, lat, t) in [(-0.95, 47.30, 'Loire'), (1.55, 47.22, 'Cher'), (0.55, 46.85, 'Vienne'), (3.32, 46.70, 'Allier'),
-                      (0.25, 47.88, 'Sarthe'), (1.55, 48.98, 'Seine')]:
+                      (-0.05, 47.72, 'Sarthe')]:
     halo_text((X(lon), Y(lat)), t, serif_i(22), fill=TEAL, sw=2)
 halo_text((X(-2.05), Y(45.75)), 'O C É A N\nA T L A N T I Q U E', serif(24), fill=TEAL, sw=0)
 halo_text((X(-1.6), Y(49.45)), 'M  A  N  C  H  E', serif(24), fill=TEAL, sw=0)
@@ -92,8 +93,8 @@ halo_text((X(-1.6), Y(49.45)), 'M  A  N  C  H  E', serif(24), fill=TEAL, sw=0)
 for (lon, lat, n, side, pref, dx, dy) in [
     (-1.5536, 47.2184, 'Nantes', 'b', True, 0, 0), (-0.5632, 47.4784, 'Angers', 't', True, 0, -4),
     (0.6848, 47.3941, 'Tours', 't', True, 0, 0), (1.3359, 47.5861, 'Blois', 't', True, 0, 0), (1.9093, 47.9030, 'Orléans', 't', True, 0, -4),
-    (2.3984, 47.0810, 'Bourges', 'l', True, 0, 0), (3.1590, 46.9908, 'Nevers', 'l', True, 0, -16),
-    (1.0656, 47.7929, 'Vendôme', 'r', False, 0, 0), (0.1996, 48.0061, 'Le Mans', 'r', True, 0, 0), (0.3404, 46.5802, 'Poitiers', 'r', True, 0, 0),
+    (2.3984, 47.0810, 'Bourges', 'l', True, 0, -6), (3.1590, 46.9908, 'Nevers', 'b', True, 0, 0),
+    (1.0656, 47.7929, 'Vendôme', 'r', False, 0, 0), (0.1996, 48.0061, 'Le Mans', 'l', True, 0, 0), (0.3404, 46.5802, 'Poitiers', 'r', True, 0, 0),
     (-1.4260, 46.6705, 'La Roche-sur-Yon', 'r', True, 0, 0), (-0.8790, 47.0600, 'Cholet', 'b', False, 0, 0), 
     (3.0870, 45.7790, 'Clermont-Fd', 'l', True, 0, 0), (3.3330, 46.5660, 'Moulins', 'l', True, 0, 0),
     (1.6900, 46.8100, 'Châteauroux', 'r', True, 0, 0), (-2.2137, 47.2735, 'St-Nazaire', 'r', False, 0, -18), (-1.6778, 48.1173, 'Rennes', 'r', True, 0, 0),
@@ -104,16 +105,16 @@ def lab(xy, t, s=22, anchor_pt=None, fill=INK):
     if anchor_pt: leader(anchor_pt, xy)
     halo_text(xy, t, serif_i(s), fill=fill)
 lab((250, 1170), 'Sèvre et Maine', 22, anchor_pt=(315, 1000))
-lab((330, 820), 'Coteaux\nde la Loire', 20, anchor_pt=(345, 900))
+lab((295, 810), 'Coteaux\nde la Loire', 20, anchor_pt=(345, 900))
 lab((110, 1150), 'Côtes de\nGrandlieu', 20, anchor_pt=(200, 1050))
 lab((420, 820), 'Savennières', 20, anchor_pt=(475, 893))
 lab((470, 1110), 'Coteaux\ndu Layon', 22, anchor_pt=(505, 985))
-lab((530, 790), 'Aubance', 20, anchor_pt=(535, 915))
+lab((620, 800), 'Aubance', 20, anchor_pt=(560, 915))
 lab((600, 1110), 'Saumur', 24, anchor_pt=(610, 1030))
-lab((630, 850), 'Saumur-\nChampigny', 20, anchor_pt=(645, 955))
+lab((674, 1052), 'Saumur-\nChampigny', 20, anchor_pt=(650, 975))
 lab((790, 840), 'Bourgueil', 20, anchor_pt=(720, 930))
-lab((690, 760), 'St-Nicolas-\nde-Bourgueil', 18, anchor_pt=(694, 935))
-lab((760, 1080), 'Chinon', 26, anchor_pt=(740, 1000))
+lab((722, 700), 'St-Nicolas-\nde-Bourgueil', 18, anchor_pt=(698, 935))
+lab((785, 1095), 'Chinon', 26, anchor_pt=(745, 1000))
 lab((880, 820), 'Vouvray', 22)
 lab((960, 960), 'Montlouis', 20, anchor_pt=(905, 908))
 lab((1080, 900), 'Cheverny', 22)
@@ -125,11 +126,11 @@ lab((1420, 1035), 'Sancerre', 26, anchor_pt=(1420, 950))
 lab((1555, 880), 'Pouilly-\nFumé', 22, anchor_pt=(1485, 930))
 lab((1330, 1080), 'Menetou-\nSalon', 22, anchor_pt=(1355, 975))
 lab((1185, 960), 'Quincy', 20, anchor_pt=(1243, 995))
-lab((1180, 1080), 'Reuilly', 20, anchor_pt=(1222, 1030))
+lab((1195, 1105), 'Reuilly', 20, anchor_pt=(1225, 1048))
 lab((1290, 1300), 'Châteaumeillant', 20, anchor_pt=(1285, 1245))
-lab((1450, 1260), 'Saint-\nPourçain', 22, anchor_pt=(1540, 1310))
-lab((1330, 1470), 'Côtes\nd’Auvergne', 22, anchor_pt=(1500, 1560))
-lab((725, 1250), 'Haut-Poitou', 24)
+lab((1430, 1360), 'Saint-\nPourçain', 22, anchor_pt=(1530, 1320))
+lab((1420, 1665), 'Côtes d’Auvergne', 22, anchor_pt=(1530, 1640))
+lab((640, 1265), 'Haut-Poitou', 24, anchor_pt=(700, 1200))
 # ---------- compass ----------
 def compass(cx, cy, r=78):
     cx, cy = P_(cx, cy)
@@ -181,5 +182,6 @@ for i, t in enumerate(['Aires tracées par commune (INAO, aires géographiques d
                        'Côte roannaise et Côtes du Forez, plus à l’est, ne figurent pas sur cette carte.']):
     d.text((bx0 + 22, by0 + 375 + i * 20), t, font=serif_i(15), fill=(95, 88, 76), anchor='lm')
 
+rapport('loire', '/tmp/lo/loire-controle-etiquettes.json', (OX, OY, OX + W, OY + H + 2))
 page.save('/tmp/lo/loire.jpg', quality=90, subsampling=0)
 page.resize((720, 900), Image.LANCZOS).save('/tmp/lo/loire-mini.jpg', quality=88)

@@ -1,0 +1,98 @@
+{
+ "carte": "provence",
+ "source": "INAO, aires géographiques des AOC/AOP et IGP (data.gouv.fr, 2025-10-09)",
+ "aires_json_sha256": "daed211b865d10ab7724d575f966b941e58aae35d70cc808f9c7ef8692680613",
+ "appellations": {
+  "Côtes de Provence": {
+   "communes_inao": 84,
+   "directes": 84,
+   "fusionnees": {},
+   "non_resolues": []
+  },
+  "Côtes de Provence Sainte-Victoire": {
+   "communes_inao": 9,
+   "directes": 9,
+   "fusionnees": {},
+   "non_resolues": []
+  },
+  "Côtes de Provence Notre-Dame des Anges": {
+   "communes_inao": 10,
+   "directes": 10,
+   "fusionnees": {},
+   "non_resolues": []
+  },
+  "Côtes de Provence la Londe": {
+   "communes_inao": 4,
+   "directes": 4,
+   "fusionnees": {},
+   "non_resolues": []
+  },
+  "Côtes de Provence Fréjus": {
+   "communes_inao": 8,
+   "directes": 8,
+   "fusionnees": {},
+   "non_resolues": []
+  },
+  "Côtes de Provence Pierrefeu": {
+   "communes_inao": 12,
+   "directes": 12,
+   "fusionnees": {},
+   "non_resolues": []
+  },
+  "Coteaux d'Aix-en-Provence": {
+   "communes_inao": 49,
+   "directes": 49,
+   "fusionnees": {},
+   "non_resolues": []
+  },
+  "Coteaux Varois en Provence": {
+   "communes_inao": 28,
+   "directes": 28,
+   "fusionnees": {},
+   "non_resolues": []
+  },
+  "Bandol": {
+   "communes_inao": 8,
+   "directes": 8,
+   "fusionnees": {},
+   "non_resolues": []
+  },
+  "Cassis": {
+   "communes_inao": 1,
+   "directes": 1,
+   "fusionnees": {},
+   "non_resolues": []
+  },
+  "Palette": {
+   "communes_inao": 3,
+   "directes": 3,
+   "fusionnees": {},
+   "non_resolues": []
+  },
+  "Bellet": {
+   "communes_inao": 1,
+   "directes": 1,
+   "fusionnees": {},
+   "non_resolues": []
+  },
+  "Les Baux de Provence": {
+   "communes_inao": 7,
+   "directes": 7,
+   "fusionnees": {},
+   "non_resolues": []
+  },
+  "Pierrevert": {
+   "communes_inao": 11,
+   "directes": 11,
+   "fusionnees": {},
+   "non_resolues": []
+  },
+  "Luberon": {
+   "communes_inao": 36,
+   "directes": 36,
+   "fusionnees": {},
+   "non_resolues": []
+  }
+ },
+ "non_resolus": 0
+}

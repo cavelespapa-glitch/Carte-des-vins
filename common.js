@@ -177,7 +177,7 @@
   // Cartes des vignobles (images dans cartes/) : région de la carte → carte à ouvrir
   const REG_COURT = { loire: 'Loire', bordelais: 'Bordelais', sudouest: 'Sud-Ouest', bourgogne: 'Bourgogne', beaujolais: 'Beaujolais', rhone: 'Vallée du Rhône', provence: 'Provence', languedoc: 'Languedoc-Roussillon', corse: 'Corse' };
   const REG_ART = { loire: 'le Val de Loire', bordelais: 'le Bordelais', sudouest: 'le Sud-Ouest', bourgogne: 'la Bourgogne', beaujolais: 'le Beaujolais', rhone: 'la vallée du Rhône', provence: 'la Provence', languedoc: 'le Languedoc-Roussillon', corse: 'la Corse' };
-  const CARTES_V = '16'; // à augmenter quand une carte est refaite (force le rafraîchissement)
+  const CARTES_V = '17'; // à augmenter quand une carte est refaite (force le rafraîchissement)
   const CARTES = { france: 'Les Vignobles de France', loire: 'Le Val de Loire', bordelais: 'Le Bordelais', sudouest: 'Le Sud-Ouest', bourgogne: 'La Bourgogne', rhone: 'La Vallée du Rhône', provence: 'La Provence', beaujolais: 'Le Beaujolais', languedoc: 'Le Languedoc-Roussillon', corse: 'La Corse' };
   function carteDe(region) {
     const r = String(region || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();

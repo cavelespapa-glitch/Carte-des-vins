@@ -4,6 +4,7 @@
 // numéro de version (?v=) incohérent entre les pages.
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { Script } from 'node:vm';
+import { createHash } from 'node:crypto';
 
 const erreurs = [];
 const err = m => erreurs.push(m);
@@ -92,5 +93,23 @@ const lisez = lireSi('LISEZMOI.md');
 for (const f of [...pages, ...(existsSync('supabase') ? readdirSync('supabase').filter(x => x.endsWith('.sql')).map(x => `supabase/${x}`) : [])])
   regle('Q10', lisez.includes(f.replace('supabase/', '')), `LISEZMOI.md ne cite pas ${f}`);
 
+// Q11 / Q12 : cartes dessinées à partir de l'INAO (outils/cartes) — contrôle des communes et des étiquettes
+const sha = f => createHash('sha256').update(readFileSync(f)).digest('hex');
+if (existsSync('outils/cartes')) for (const f of readdirSync('outils/cartes').filter(x => x.endsWith('-aires.json'))) {
+  const k = f.replace('-aires.json', ''), dir = 'outils/cartes/';
+  const inao = existsSync(dir + k + '-controle-inao.json') ? JSON.parse(lire(dir + k + '-controle-inao.json')) : null;
+  regle('Q11', inao, `carte ${k} : contrôle INAO absent (${k}-controle-inao.json)`);
+  if (inao) {
+    regle('Q11', inao.aires_json_sha256 === sha(dir + f), `carte ${k} : la liste des communes a changé depuis le dernier contrôle INAO (relancer le contrôle)`);
+    regle('Q11', inao.non_resolus === 0, `carte ${k} : ${inao.non_resolus} commune(s) INAO sans contour : l'aire serait trouée`);
+  }
+  const et = existsSync(dir + k + '-controle-etiquettes.json') ? JSON.parse(lire(dir + k + '-controle-etiquettes.json')) : null;
+  regle('Q12', et, `carte ${k} : contrôle des étiquettes absent (${k}-controle-etiquettes.json)`);
+  if (et) {
+    regle('Q12', existsSync(`cartes/${k}.jpg`) && et.image_sha256 === sha(`cartes/${k}.jpg`), `carte ${k} : l'image a changé depuis le contrôle des étiquettes (relancer le contrôle)`);
+    for (const c of et.chevauchements || []) err(`[Q12] carte ${k} : « ${c[0]} » chevauche « ${c[1]} »`);
+  }
+}
+
 if (erreurs.length) { console.error(`✗ ${erreurs.length} problème(s) :\n- ` + erreurs.join('\n- ')); process.exit(1); }
-console.log(`✓ Site vérifié : ${pages.length} pages, ${scripts.length} scripts, ${cartes.length} cartes, règles qualité Q1 à Q10 respectées.`);
+console.log(`✓ Site vérifié : ${pages.length} pages, ${scripts.length} scripts, ${cartes.length} cartes, règles qualité Q1 à Q12 respectées.`);

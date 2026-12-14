@@ -1,0 +1,177 @@
+{
+ "carte": "sudouest",
+ "source": "INAO, aires géographiques des AOC/AOP et IGP (data.gouv.fr, 2025-10-09)",
+ "aires_json_sha256": "941af459a0e5e23f38f39685b5bcc90f4029a79a9e07e06828e09249495cd0e0",
+ "appellations": {
+  "Bergerac": {
+   "communes_inao": 90,
+   "directes": 89,
+   "fusionnees": {
+    "24310": "24028 Beaumontois en Périgord"
+   },
+   "non_resolues": []
+  },
+  "Pécharmant": {
+   "communes_inao": 4,
+   "directes": 4,
+   "fusionnees": {},
+   "non_resolues": []
+  },
+  "Rosette": {
+   "communes_inao": 6,
+   "directes": 6,
+   "fusionnees": {},
+   "non_resolues": []
+  },
+  "Montravel": {
+   "communes_inao": 15,
+   "directes": 15,
+   "fusionnees": {},
+   "non_resolues": []
+  },
+  "Monbazillac": {
+   "communes_inao": 5,
+   "directes": 5,
+   "fusionnees": {},
+   "non_resolues": []
+  },
+  "Saussignac": {
+   "communes_inao": 4,
+   "directes": 4,
+   "fusionnees": {},
+   "non_resolues": []
+  },
+  "Côtes de Duras": {
+   "communes_inao": 15,
+   "directes": 15,
+   "fusionnees": {},
+   "non_resolues": []
+  },
+  "Côtes du Marmandais": {
+   "communes_inao": 27,
+   "directes": 27,
+   "fusionnees": {},
+   "non_resolues": []
+  },
+  "Buzet": {
+   "communes_inao": 27,
+   "directes": 27,
+   "fusionnees": {},
+   "non_resolues": []
+  },
+  "Brulhois": {
+   "communes_inao": 22,
+   "directes": 22,
+   "fusionnees": {},
+   "non_resolues": []
+  },
+  "Cahors": {
+   "communes_inao": 45,
+   "directes": 45,
+   "fusionnees": {},
+   "non_resolues": []
+  },
+  "Coteaux du Quercy": {
+   "communes_inao": 38,
+   "directes": 33,
+   "fusionnees": {
+    "46025": "46201 Montcuq-en-Quercy-Blanc",
+    "46158": "46262 Lendou-en-Quercy",
+    "46287": "46103 Saint-Paul-Flaugnac",
+    "46248": "46063 Castelnau Montratier-Sainte Alauzie",
+    "46326": "46201 Montcuq-en-Quercy-Blanc"
+   },
+   "non_resolues": []
+  },
+  "Fronton": {
+   "communes_inao": 20,
+   "directes": 20,
+   "fusionnees": {},
+   "non_resolues": []
+  },
+  "Saint-Sardos": {
+   "communes_inao": 23,
+   "directes": 23,
+   "fusionnees": {},
+   "non_resolues": []
+  },
+  "Gaillac": {
+   "communes_inao": 73,
+   "directes": 72,
+   "fusionnees": {
+    "81155": "81026 Bellegarde-Marsal"
+   },
+   "non_resolues": []
+  },
+  "Marcillac": {
+   "communes_inao": 11,
+   "directes": 9,
+   "fusionnees": {
+    "12020": "12090 Druelle Balsac",
+    "12218": "12076 Conques-en-Rouergue"
+   },
+   "non_resolues": []
+  },
+  "Entraygues - Le Fel": {
+   "communes_inao": 6,
+   "directes": 6,
+   "fusionnees": {},
+   "non_resolues": []
+  },
+  "Estaing": {
+   "communes_inao": 3,
+   "directes": 3,
+   "fusionnees": {},
+   "non_resolues": []
+  },
+  "Côtes de Millau": {
+   "communes_inao": 17,
+   "directes": 17,
+   "fusionnees": {},
+   "non_resolues": []
+  },
+  "Saint-Mont": {
+   "communes_inao": 46,
+   "directes": 46,
+   "fusionnees": {},
+   "non_resolues": []
+  },
+  "Madiran": {
+   "communes_inao": 37,
+   "directes": 37,
+   "fusionnees": {},
+   "non_resolues": []
+  },
+  "Tursan": {
+   "communes_inao": 36,
+   "directes": 36,
+   "fusionnees": {},
+   "non_resolues": []
+  },
+  "Béarn": {
+   "communes_inao": 82,
+   "directes": 82,
+   "fusionnees": {},
+   "non_resolues": []
+  },
+  "Jurançon": {
+   "communes_inao": 25,
+   "directes": 25,
+   "fusionnees": {},
+   "non_resolues": []
+  },
+  "Irouléguy": {
+   "communes_inao": 15,
+   "directes": 15,
+   "fusionnees": {},
+   "non_resolues": []
+  },
+  "Côtes de Gascogne (IGP)": {
+   "communes_inao": 39,
+   "directes": 39,
+   "fusionnees": {},
+   "non_resolues": []
+  }
+ },
+ "non_resolus": 0
+}

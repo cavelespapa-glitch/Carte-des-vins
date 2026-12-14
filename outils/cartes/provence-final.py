@@ -35,6 +35,7 @@ P[OY:OY + H, OX:OX + W] = mp
 P[OY + H, OX:OX + W] = mp[-1]
 page = Image.fromarray(P)
 d = ImageDraw.Draw(page)
+import sys; sys.path.insert(0, '/tmp/data'); from etiquettes import suivre, rapport; suivre(d)
 
 # title
 d.text((900, 272), 'La Provence', font=serif(104), fill=(40, 35, 28), anchor='mm')
@@ -78,14 +79,14 @@ def city(lon, lat, name, side='r', pref=False, dx=0, dy=0, small=False):
 for (lon, lat, t, s) in [
     (6.58, 44.47, 'Alpes-de-\nHaute-Provence', 30), (6.95, 44.05, 'Préalpes\nde Grasse', 26),
     (6.17, 43.96, 'Plateau de\nValensole', 26), (4.72, 43.53, 'Camargue', 26),
-    (5.00, 43.79, 'Alpilles', 24), (5.33, 43.80, 'Luberon', 24), 
+    (5.33, 43.80, 'Luberon', 24), 
     (6.38, 43.215, 'Massif des Maures', 22), (5.24, 44.20, 'Mont Ventoux', 24),
     (6.32, 43.78, 'Gorges du Verdon', 22)]:
     halo_text((X(lon), Y(lat)), t, serif_i(s), fill=GREY, sw=2)
 
 # rivers names
 halo_text((X(4.76), Y(44.25)), 'Rhône', serif_i(24), fill=TEAL, sw=2)
-halo_text((X(5.55), Y(43.735)), 'Durance', serif_i(22), fill=TEAL, sw=2)
+halo_text((X(5.80), Y(43.79)), 'Durance', serif_i(22), fill=TEAL, sw=2)
 
 # sea
 halo_text((X(6.80), Y(42.72)), 'M E R   M É D I T E R R A N É E', serif(30), fill=TEAL, sw=0)
@@ -131,14 +132,14 @@ lab((1042, 965), 'Notre-Dame\ndes Anges', 24)
 lab((640, 900), 'Sainte-\nVictoire', 24)
 lab((1170, 1210), 'La Londe', 26, anchor_pt=(1030, 1168))
 lab((895, 1068), 'Pierrefeu', 24)
-lab((330, 830), 'Coteaux\nd’Aix-en-Provence', 34)
+lab((420, 695), 'Coteaux\nd’Aix-en-Provence', 34)
 lab((815, 905), 'Coteaux Varois\nen Provence', 28)
 lab((720, 1240), 'Bandol', 32, anchor_pt=(705, 1135))
 lab((520, 1225), 'Cassis', 30, anchor_pt=(566, 1100))
 lab((470, 960), 'Palette', 28, anchor_pt=(X(5.497) - 2, Y(43.508) + 2))
 lab((1470, 610), 'Bellet', 30, anchor_pt=(X(7.205) - 2, Y(43.735) - 2))
 lab((150, 590), 'Les Baux-\nde-Provence', 28, anchor_pt=(150, 690))
-lab((740, 520), 'Pierrevert', 30, anchor_pt=(735, 640))
+lab((600, 540), 'Pierrevert', 30, anchor_pt=(680, 610))
 
 # ---------- compass ----------
 def compass(cx, cy, r=78):
@@ -198,5 +199,6 @@ notes = ['Aires tracées par commune (INAO, aires géographiques des AOC, octobr
 for i, t in enumerate(notes):
     d.text((bx0 + 28, by0 + 320 + i * 23), t, font=fn, fill=(95, 88, 76), anchor='lm')
 
+rapport('provence', '/tmp/work/provence-controle-etiquettes.json', (OX, OY, OX + W, OY + H + 2))
 page.save('/tmp/work/provence.jpg', quality=90, subsampling=0)
 page.resize((720, 900), Image.LANCZOS).save('/tmp/work/provence-mini.jpg', quality=88)
