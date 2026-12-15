@@ -1,7 +1,9 @@
-/* Onglet « Accords mets-vins » — Cave Les Papa
+/* Accords mets & vins — Cave Les Papa
    Fichier autonome, chargé par index.html après common.js. Il n'écrit rien dans la base.
+   Sur la carte : un bouton doré « Accords mets & vins » dans la barre du haut et un encart
+   « Que boire avec votre plat ? » sous la dégustation en cave ; les deux ouvrent la même fenêtre.
    - Les accords sont ci-dessous (ACCORDS) : une rubrique de la carte du restaurant, ses plats,
-     et pour chaque plat 2 ou 3 vins désignés par leur identifiant (v001…).
+     et pour chaque plat jusqu'à 6 vins désignés par leur identifiant (v001…), dans l'ordre voulu.
    - Prix, noms et fiches viennent de la carte publiée : un vin retiré de la carte disparaît
      de lui-même des accords ; un prix modifié est à jour sans rien toucher ici.
    - Seuls les plats marqués ok: true sont montrés aux clients. Tant qu'aucun ne l'est,
@@ -53,35 +55,39 @@
   };
 
   const { esc, priceTxt, ficheHTML, titreSection } = Cave;
+  const MAX_VINS = 6;
   const apercu = new URLSearchParams(location.search).get('accords') === 'apercu';
-  let carte = null, filtre = 'tout', vue = 'carte';
+  let carte = null, filtre = 'tout', plat = null;
 
-  /* ---------- styles (limités à l'onglet) ---------- */
+  /* ---------- styles ---------- */
   const css = document.createElement('style');
   css.textContent = `
-.onglets{max-width:820px;margin:0 auto 12px;display:flex;gap:4px;border-bottom:1px solid rgba(229,178,0,.35);font:14px "Montserrat",system-ui,sans-serif}
-.onglets button{min-height:44px;padding:0 16px;border:0;background:none;color:#b3aa9c;font:inherit;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px}
-.onglets button[aria-selected="true"]{color:#F5EFE4;border-bottom-color:#E5B200}
-.onglets button:focus-visible{outline:2px solid #E5B200;outline-offset:2px}
-.acc .acc-t{font-family:"Fraunces",Georgia,serif;font-weight:500;font-size:clamp(32px,7vw,44px);line-height:1.05;color:var(--c-acc);text-align:center;margin:0 0 8px}
-.acc .acc-i{text-align:center;color:var(--c-soft);font-size:13px;margin:0 0 20px}
-.acc .acc-f{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:0 0 28px}
-.acc .acc-f button{min-height:40px;padding:0 14px;border-radius:99px;border:1px solid rgba(229,178,0,.45);background:transparent;color:var(--c-ink);font:13px "Montserrat",system-ui,sans-serif;cursor:pointer}
-.acc .acc-f button[aria-pressed="true"]{background:#E5B200;border-color:#E5B200;color:#111111;font-weight:500}
-.acc .acc-f button:focus-visible{outline:2px solid #E5B200;outline-offset:2px}
-.acc .acc-r{margin:0 0 30px}
-.acc .acc-r>h2{font-family:"Fraunces",Georgia,serif;font-weight:500;font-size:26px;color:var(--c-acc);text-align:center;margin:0 0 14px}
-.acc .acc-p{background:var(--c-card);border:1px solid var(--c-rule);border-radius:4px;padding:14px 16px;margin:0 0 12px}
-.acc .acc-p h3{font-family:"Fraunces",Georgia,serif;font-weight:500;font-size:19px;margin:0 0 8px;color:var(--c-ink)}
-.acc .acc-p.non h3::after{content:"à valider";display:inline-block;white-space:nowrap;margin-left:.6em;font:500 9px "Montserrat",sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#111111;background:#E5B200;border-radius:99px;padding:2px 7px;vertical-align:.25em}
-.acc .acc-v{display:flex;justify-content:space-between;gap:12px;width:100%;text-align:left;background:none;border:0;border-top:1px dotted var(--c-rule);padding:9px 0;color:inherit;font:inherit;cursor:pointer}
-.acc .acc-v:first-of-type{border-top:0}
-.acc .acc-v:hover b,.acc .acc-v:hover .cu{color:var(--c-acc)}
-.acc .acc-v:focus-visible{outline:1px solid var(--c-acc);outline-offset:2px}
-.acc .acc-v .ap{display:block;font-size:11.5px;color:var(--c-soft);margin-top:2px}
-.acc .acc-v .pr{white-space:nowrap;font-weight:500}
-.acc .foot{margin-top:28px}
-@media print{.onglets,#accordsVue{display:none!important}}`;
+.tools .acc-btn{background:#E5B200;color:#111111;border-color:#E5B200;font-weight:500}
+.tools .acc-btn:hover{background:#f0c21a}
+.carte .acc-encart{margin:-14px auto 34px;max-width:34em;padding:18px clamp(18px,5vw,30px);border:1px dashed color-mix(in srgb,var(--c-acc) 60%,transparent);border-radius:4px;text-align:center}
+.carte .acc-encart h2{font-family:"Fraunces",Georgia,serif;font-weight:500;font-size:20px;color:var(--c-acc);margin:0 0 6px}
+.carte .acc-encart p{margin:0 0 14px;font-size:13.5px;line-height:1.5}
+.carte .acc-encart button,.accords-dlg .acc-go{min-height:44px;padding:0 20px;border-radius:99px;border:1px solid #E5B200;background:#E5B200;color:#111111;font:500 14px "Montserrat",system-ui,sans-serif;cursor:pointer}
+.accords-dlg .fiche-in{padding-top:30px}
+.accords-dlg h2{font-family:"Fraunces",Georgia,serif;font-weight:500;font-size:28px;line-height:1.1;margin:0 0 6px;color:var(--c-acc)}
+.accords-dlg .acc-i{margin:0 0 18px;font-size:13px;color:var(--c-soft)}
+.accords-dlg .acc-f{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;margin:0 -2px 12px;scrollbar-width:thin}
+.accords-dlg .acc-f button{flex:none;min-height:38px;padding:0 14px;border-radius:99px;border:1px solid rgba(229,178,0,.45);background:transparent;color:var(--c-ink);font:13px "Montserrat",system-ui,sans-serif;cursor:pointer}
+.accords-dlg .acc-f button[aria-pressed="true"]{background:#E5B200;border-color:#E5B200;color:#111111;font-weight:500}
+.accords-dlg .acc-r h3{font:500 10px "Montserrat",sans-serif;letter-spacing:.22em;text-transform:uppercase;color:var(--c-acc);margin:16px 0 6px}
+.accords-dlg .acc-p{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;min-height:48px;padding:10px 4px;background:none;border:0;border-top:1px dotted var(--c-rule);color:inherit;font:15px "Fraunces",Georgia,serif;cursor:pointer}
+.accords-dlg .acc-p:hover,.accords-dlg .acc-v:hover b{color:var(--c-acc)}
+.accords-dlg .acc-p small{font:12px "Montserrat",sans-serif;color:var(--c-soft);white-space:nowrap}
+.accords-dlg .acc-back{min-height:40px;padding:0;border:0;background:none;color:var(--c-acc);font:13px "Montserrat",sans-serif;cursor:pointer;margin:0 0 6px}
+.accords-dlg .acc-v{display:flex;justify-content:space-between;gap:12px;width:100%;text-align:left;min-height:48px;padding:10px 4px;background:none;border:0;border-top:1px dotted var(--c-rule);color:inherit;font:14px "Montserrat",sans-serif;cursor:pointer}
+.accords-dlg .acc-v .ap{display:block;font-size:11.5px;color:var(--c-soft);margin-top:2px}
+.accords-dlg .acc-v .cu{font-family:"Fraunces",Georgia,serif;font-style:italic}
+.accords-dlg .acc-v .pr{white-space:nowrap;font-weight:500}
+.accords-dlg .acc-non{display:inline-block;white-space:nowrap;margin-left:.5em;font:500 9px "Montserrat",sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#111111;background:#E5B200;border-radius:99px;padding:2px 7px;vertical-align:.2em}
+.accords-dlg .acc-pied{margin:18px 0 0;font-size:11px;color:var(--c-soft);text-align:center}
+.accords-dlg :is(button):focus-visible{outline:2px solid #E5B200;outline-offset:2px}
+@media (max-width:640px){dialog.accords-dlg{width:100vw;max-width:100vw;max-height:92dvh;margin:auto 0 0;border-radius:14px 14px 0 0}}
+@media print{.tools .acc-btn,.carte .acc-encart,dialog.accords-dlg{display:none!important}}`;
   document.head.appendChild(css);
 
   /* ---------- données ---------- */
@@ -91,82 +97,103 @@
     return ACCORDS.rubriques.map(r => ({
       ...r,
       plats: r.plats.filter(p => apercu || p.ok)
-        .map(p => ({ ...p, liste: p.vins.map(id => vins.get(id)).filter(Boolean) }))
+        .map(p => ({ ...p, liste: p.vins.map(id => vins.get(id)).filter(Boolean).slice(0, MAX_VINS) }))
         .filter(p => p.liste.length)
     })).filter(r => r.plats.length);
   }
 
-  /* ---------- rendu ---------- */
+  /* ---------- fenêtre ---------- */
+  let dlg = null;
   function ligneVin(w) {
     const titre = `<b>${esc(w.producteur || w.cuvee)}</b>${w.producteur && w.cuvee ? ` <span class="cu">${esc(w.cuvee)}</span>` : ''}`;
     const ap = [w.appellation, w.couleur, /magnum/i.test(w.format || '') ? 'Magnum' : '', w.millesime].filter(Boolean).map(esc).join(' · ');
     return `<button type="button" class="acc-v" data-vin="${esc(w.id)}" aria-haspopup="dialog"><span>${titre}<span class="ap">${ap}</span></span><span class="pr">${priceTxt(w.prixTable)} €</span></button>`;
   }
   function render() {
-    const box = document.getElementById('accordsCorps'); if (!box) return;
-    const rs = rubriquesVisibles();
+    if (!dlg) return;
+    const box = dlg.querySelector('.fiche-in'), rs = rubriquesVisibles();
+    const tous = rs.flatMap(r => r.plats.map(p => ({ ...p, r })));
+    const p = plat && tous.find(x => x.nom === plat);
+    const pied = `<p class="acc-pied">Prix sur place · Touchez un vin pour découvrir sa fiche · Votre serveur peut aussi vous conseiller</p>`;
+    if (p) {
+      box.innerHTML = `<button type="button" class="acc-back" data-retour>‹ Tous les plats</button>
+        <h2 id="accordsTitre">${esc(p.nom)}${p.ok ? '' : '<span class="acc-non">à valider</span>'}</h2>
+        <p class="acc-i">${esc(titreSection(p.r.nom))} · ${p.liste.length} vin${p.liste.length > 1 ? 's' : ''} conseillé${p.liste.length > 1 ? 's' : ''}</p>
+        ${p.liste.map(ligneVin).join('')}${pied}`;
+      return;
+    }
     if (!rs.some(r => r.id === filtre)) filtre = 'tout';
     const chips = [{ id: 'tout', nom: 'Tout' }, ...rs].map(r =>
       `<button type="button" data-filtre="${esc(r.id)}" aria-pressed="${r.id === filtre}">${esc(r.id === 'tout' ? 'Tout' : titreSection(r.nom))}</button>`).join('');
-    const corps = rs.filter(r => filtre === 'tout' || r.id === filtre).map(r =>
-      `<section class="acc-r"><h2>${esc(titreSection(r.nom))}</h2>${r.plats.map(p =>
-        `<div class="acc-p${p.ok ? '' : ' non'}"><h3>${esc(p.nom)}</h3>${p.liste.map(ligneVin).join('')}</div>`).join('')}</section>`).join('');
-    box.innerHTML = `<h1 class="acc-t">Nos plats, nos vins</h1>
-      <p class="acc-i">Pour chaque plat de la carte, la sélection de la maison. Touchez un vin pour découvrir sa fiche.</p>
-      ${apercu ? '<p class="acc-i" style="color:#E5B200">Aperçu : les accords marqués « à valider » ne sont pas encore visibles des clients.</p>' : ''}
-      <div class="acc-f">${chips}</div>${corps}
-      <div class="foot">Prix sur place, en euros · Accords mis à jour le ${esc(ACCORDS.maj)} · Votre serveur peut aussi vous conseiller</div>`;
+    const liste = rs.filter(r => filtre === 'tout' || r.id === filtre).map(r =>
+      `<section class="acc-r"><h3>${esc(titreSection(r.nom))}</h3>${r.plats.map(x =>
+        `<button type="button" class="acc-p" data-plat="${esc(x.nom)}"><span>${esc(x.nom)}${x.ok ? '' : '<span class="acc-non">à valider</span>'}</span><small>${x.liste.length} vin${x.liste.length > 1 ? 's' : ''} ›</small></button>`).join('')}</section>`).join('');
+    box.innerHTML = `<h2 id="accordsTitre">Que boire avec votre plat ?</h2>
+      <p class="acc-i">Choisissez un plat de notre carte : le sommelier vous propose les vins qui l’accompagnent.${apercu ? ' <b style="color:#E5B200">Aperçu : les plats « à valider » ne sont pas visibles des clients.</b>' : ''}</p>
+      <div class="acc-f" role="group" aria-label="Rubriques">${chips}</div>${liste}${pied}`;
   }
-
-  /* ---------- onglets ---------- */
-  function montrer(v, push) {
-    vue = v;
-    const nav = document.getElementById('onglets'), carteVue = document.querySelector('main.paper'), accVue = document.getElementById('accordsVue');
-    if (!nav || !carteVue || !accVue) return;
-    nav.querySelectorAll('[data-vue]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.vue === v)));
-    carteVue.hidden = v !== 'carte'; accVue.hidden = v !== 'accords';
-    if (v === 'accords') render();
-    if (push) history.replaceState(null, '', v === 'accords' ? '#accords' : location.pathname + location.search);
-    scrollTo(0, 0);
+  function ouvrir() {
+    if (!dlg) return;
+    plat = null; render();
+    if (!dlg.open) dlg.showModal();
+    dlg.querySelector('.fiche-in').scrollTop = 0;
   }
-  function mount() {
-    const ref = document.querySelector('main.paper');
-    if (!ref || document.getElementById('onglets')) return;
-    const nav = document.createElement('nav');
-    nav.className = 'onglets'; nav.id = 'onglets'; nav.setAttribute('role', 'tablist'); nav.setAttribute('aria-label', 'Rubriques'); nav.hidden = true;
-    nav.innerHTML = '<button type="button" role="tab" data-vue="carte" aria-selected="true">La carte des vins</button><button type="button" role="tab" data-vue="accords" aria-selected="false">Accords mets-vins</button>';
-    ref.before(nav);
-    const acc = document.createElement('main');
-    acc.className = 'paper'; acc.id = 'accordsVue'; acc.hidden = true;
-    acc.innerHTML = '<div class="carte acc" id="accordsCorps"></div>';
-    ref.after(acc);
-    nav.addEventListener('click', e => { const b = e.target.closest('[data-vue]'); if (b) montrer(b.dataset.vue, true) });
-    acc.addEventListener('click', e => {
+  function creerDialogue() {
+    dlg = document.createElement('dialog');
+    dlg.className = 'fiche accords-dlg'; dlg.id = 'accordsDlg'; dlg.setAttribute('aria-labelledby', 'accordsTitre');
+    dlg.innerHTML = '<button type="button" class="fermer" data-fermer aria-label="Fermer">×</button><div class="fiche-in"></div>';
+    document.body.appendChild(dlg);
+    dlg.addEventListener('click', e => {
+      if (e.target === dlg || e.target.closest('[data-fermer]')) { dlg.close(); return }
       const f = e.target.closest('[data-filtre]'); if (f) { filtre = f.dataset.filtre; render(); return }
+      const pl = e.target.closest('[data-plat]'); if (pl) { plat = pl.dataset.plat; render(); dlg.querySelector('.fiche-in').scrollTop = 0; return }
+      if (e.target.closest('[data-retour]')) { plat = null; render(); return }
       const b = e.target.closest('[data-vin]'); if (!b || !carte) return;
       const w = carte.vins.find(v => String(v.id) === b.dataset.vin); if (!w) return;
       const fiche = document.getElementById('fiche'), corps = document.getElementById('ficheCorps'); if (!fiche || !corps) return;
       corps.innerHTML = ficheHTML(w, carte.sections.find(x => x.id === w.section), { out: true, mil: true });
-      fiche.showModal(); corps.scrollTop = 0;
+      fiche.showModal(); corps.scrollTop = 0; // la fiche s'ouvre par-dessus ; la fermer ramène aux accords
     });
-    // Imprimer / PDF imprime toujours la carte des vins
-    addEventListener('beforeprint', () => { if (vue === 'accords') { ref.hidden = false; acc.hidden = true } });
-    addEventListener('afterprint', () => { if (vue === 'accords') montrer('accords') });
-    maj();
+    dlg.addEventListener('close', () => { if (location.hash === '#accords') history.replaceState(null, '', location.pathname + location.search) });
   }
 
-  // La carte (publiée ou aperçu du brouillon) est transmise par index.html à chaque affichage.
-  // Elle peut arriver avant ou après la mise en place de l'onglet : maj() est appelé dans les deux cas.
+  /* ---------- points d'entrée sur la carte ---------- */
+  function mount() {
+    if (document.getElementById('accordsBtn')) return;
+    const tools = document.querySelector('.tools'), print = document.getElementById('printBtn');
+    if (tools) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.id = 'accordsBtn'; b.className = 'acc-btn'; b.hidden = true;
+      b.setAttribute('aria-haspopup', 'dialog'); b.textContent = 'Accords mets & vins';
+      tools.insertBefore(b, print || null);
+      b.addEventListener('click', ouvrir);
+    }
+    creerDialogue();
+    document.getElementById('carte')?.addEventListener('click', e => { if (e.target.closest('[data-accords]')) ouvrir() });
+    maj();
+  }
+  function encart() {
+    const el = document.getElementById('carte'); if (!el || el.querySelector('.acc-encart')) return;
+    const apres = el.querySelector('.degust') || el.querySelector('.cv'); if (!apres) return;
+    const s = document.createElement('section');
+    s.className = 'acc-encart'; s.setAttribute('aria-labelledby', 'accEncartT');
+    s.innerHTML = '<h2 id="accEncartT">Que boire avec votre plat ?</h2><p>Choisissez un plat de notre carte : le sommelier vous propose les vins qui l’accompagnent.</p><button type="button" data-accords aria-haspopup="dialog">Trouver un accord</button>';
+    apres.after(s);
+  }
+
+  // La carte (publiée ou aperçu du brouillon) est transmise par index.html à chaque affichage ;
+  // elle peut arriver avant ou après mount() : maj() est appelé dans les deux cas.
   document.addEventListener('cave:carte', e => { carte = e.detail || null; maj() });
   function maj() {
-    const nav = document.getElementById('onglets'); if (!nav || !carte) return;
+    const b = document.getElementById('accordsBtn'); if (!b || !carte) return;
     const visible = rubriquesVisibles().length > 0;
-    nav.hidden = !visible;
-    if (!visible) { if (vue === 'accords') montrer('carte'); return }
-    if (vue === 'accords') render();
-    else if (location.hash === '#accords') montrer('accords');
+    b.hidden = !visible;
+    if (!visible) { if (dlg && dlg.open) dlg.close(); return }
+    encart();
+    if (dlg && dlg.open) render();
+    else if (location.hash === '#accords') ouvrir();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
-  window.CaveAccords = { ACCORDS };
+  window.CaveAccords = { ACCORDS, MAX_VINS };
 })();

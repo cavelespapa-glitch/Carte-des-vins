@@ -20,7 +20,7 @@ Faites les étapes 1 et 2 à la suite : entre les deux, l'ancienne carte publiqu
 | `admin.html` | Back office sommelier (connexion obligatoire) |
 | `bar.html` | Back office du bar (produits, rayons, commandes ; connexion obligatoire) |
 | `commande.js`, `export.js` | Mode commande fournisseurs (cave et bar) ; bouton « Exporter tout » (copie de secours) |
-| `accords.js` | Onglet « Accords mets-vins » de la carte publique : les accords plat → vins sont écrits dans ce fichier (liste `ACCORDS`). Seuls les plats marqués `ok: true` sont montrés ; tant qu'aucun ne l'est, l'onglet est caché. Aperçu de tous les accords : `index.html?accords=apercu`. Lien direct vers l'onglet : `index.html#accords`. N'écrit rien dans la base. |
+| `accords.js` | « Accords mets & vins » de la carte publique : bouton doré dans la barre du haut + encart « Que boire avec votre plat ? » ; ils ouvrent une fenêtre (plats par rubrique → jusqu'à 6 vins par plat → fiche du vin). Les accords sont écrits dans ce fichier (liste `ACCORDS`). Seuls les plats marqués `ok: true` sont montrés ; tant qu'aucun ne l'est, le bouton et l'encart sont cachés. Aperçu : `index.html?accords=apercu`. Lien direct : `index.html#accords`. N'écrit rien dans la base. |
 | `config.js` | **À remplir** : adresse et clé Supabase |
 | `common.js`, `carte.css` | Code partagé (ne pas modifier) |
 | `supabase/schema.sql` | Schéma complet de la base (tables, sécurité, fonctions, droits), relevé le 13/12/2026 : suffit pour recréer la base dans un nouveau projet |
