@@ -61,7 +61,7 @@
   /* ---------- Carte publiée / aperçu ---------- */
   function normCarte(d) {
     d = d || {};
-    return { sections: d.sections || [], vins: (d.vins || []).map(normWine) };
+    return { sections: d.sections || [], vins: (d.vins || []).map(normWine), accordsPlats: d.accordsPlats || [] };
   }
   async function loadPublished() {
     const r = await sb.from('publications').select('id,donnees,publie_le').order('id', { ascending: false }).limit(1);

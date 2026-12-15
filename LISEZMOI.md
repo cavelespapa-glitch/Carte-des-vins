@@ -20,7 +20,8 @@ Faites les étapes 1 et 2 à la suite : entre les deux, l'ancienne carte publiqu
 | `admin.html` | Back office sommelier (connexion obligatoire) |
 | `bar.html` | Back office du bar (produits, rayons, commandes ; connexion obligatoire) |
 | `commande.js`, `export.js` | Mode commande fournisseurs (cave et bar) ; bouton « Exporter tout » (copie de secours) |
-| `accords.js` | « Accords mets & vins » de la carte publique : bouton doré dans la barre du haut + encart « Que boire avec votre plat ? » ; ils ouvrent une fenêtre (plats par rubrique → jusqu'à 6 vins par plat → fiche du vin). Les accords sont écrits dans ce fichier (liste `ACCORDS`). Seuls les plats marqués `ok: true` sont montrés ; tant qu'aucun ne l'est, le bouton et l'encart sont cachés. Aperçu : `index.html?accords=apercu`. Lien direct : `index.html#accords`. N'écrit rien dans la base. |
+| `accords.js` | « Accords mets & vins » de la carte publique : bouton doré dans la barre du haut + encart « Que boire avec votre plat ? » ; ils ouvrent une fenêtre (plats par rubrique → jusqu'à 6 vins par plat → fiche du vin). Les plats viennent de la carte publiée (clé `accordsPlats`) : seuls les plats validés dans le back office y figurent ; tant qu'il n'y en a aucun, le bouton et l'encart sont cachés. Lien direct : `index.html#accords`. N'écrit rien dans la base. |
+| `accords-admin.js` | Outil du back office « Accords mets & vins » (bouton dans l'en-tête) : plats par rubrique, jusqu'à 6 vins par plat dans l'ordre, case « Validé », note interne. Données dans la table privée `accords_plats` (admins seulement) ; les plats validés partent sur la carte au prochain « Publier ». |
 | `config.js` | **À remplir** : adresse et clé Supabase |
 | `common.js`, `carte.css` | Code partagé (ne pas modifier) |
 | `supabase/schema.sql` | Schéma complet de la base (tables, sécurité, fonctions, droits), relevé le 13/12/2026 : suffit pour recréer la base dans un nouveau projet |
@@ -28,6 +29,7 @@ Faites les étapes 1 et 2 à la suite : entre les deux, l'ancienne carte publiqu
 | `supabase/migration-v3.sql` | Mise à jour V3 (à exécuter une fois, après les deux précédents) |
 | `supabase/migration-bar.sql` | Tables du bar (bar_sections, bar_produits, bar_commandes), à exécuter après la V3 |
 | `supabase/migration-paniers.sql` | Paniers de commande partagés entre appareils, à exécuter après migration-bar.sql |
+| `supabase/migration-accords.sql` | Table privée `accords_plats` + plats validés ajoutés à la carte publiée (fonction `_carte_brouillon`) + propositions de départ (non validées). À exécuter une fois, après les autres migrations |
 | `outils/verifier.mjs`, `QUALITE.md` | Vérification automatique avant mise en ligne et registre qualité |
 
 **Recréer la base après une perte** : nouveau projet Supabase › SQL Editor › `supabase/schema.sql` › Run, puis `donnees/restauration.sql` de la dernière copie « Exporter tout ». Procédure testée le 13/12/2026 (243 vins, bar, commandes et publications restaurés). `donnees.sql` et `migration-v3.sql` (installation d'origine) ne sont plus nécessaires.

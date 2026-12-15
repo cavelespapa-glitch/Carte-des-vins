@@ -316,7 +316,7 @@ body.is-dragging,body.is-dragging *{cursor:grabbing!important;user-select:none}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" integrity="sha384-GFr3yTh5lJznCbZfpTtXnwboFsxqtTQoeTZCRHhE0579KrRmlCzen5AA8ohaB5ug" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js" integrity="sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script src="config.js?v=6"></script>
-<script src="common.js?v=30"></script>
+<script src="common.js?v=31"></script>
 </head>
 <body>
 
@@ -819,11 +819,14 @@ function diffCartes(pub,draft){
   if(!out.length&&order(sortV(pub))!==order(sortV(draft)))out.push('Ordre des vins modifié');
   const secSig=c=>c.sections.map(s=>s.id+':'+s.nom).join('|');
   if(secSig(pub)!==secSig(draft))out.push('Sections : nom, ordre ou affichage modifiés');
+  const accSig=c=>JSON.stringify(c.accordsPlats||[]);
+  if(accSig(pub)!==accSig(draft))out.push('Accords mets & vins : plats validés modifiés');
   return out;
 }
 function setPub(s,title,sub){const b=$('#pubBar');b.dataset.s=s;b.hidden=(s==='ok'||s==='loading');$('#pubTitle').textContent=title;$('#pubSub').textContent=sub}
 const fmtDate=d=>new Date(d).toLocaleString('fr-FR',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
 function checkPub(){clearTimeout(pubT);pubT=setTimeout(runCheckPub,500)}
+document.addEventListener('cave:brouillon',checkPub);
 async function runCheckPub(){
   try{
     const [pub,draft]=await Promise.all([Cave.loadPublished(),Cave.loadPreview()]);
@@ -900,6 +903,7 @@ async function start(){
 })();
 </script>
 <script src="commande.js?v=11"></script>
-<script src="export.js?v=8"></script>
+<script src="export.js?v=9"></script>
+<script src="accords-admin.js?v=1"></script>
 </body>
 </html>

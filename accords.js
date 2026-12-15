@@ -2,61 +2,18 @@
    Fichier autonome, chargé par index.html après common.js. Il n'écrit rien dans la base.
    Sur la carte : un bouton doré « Accords mets & vins » dans la barre du haut et un encart
    « Que boire avec votre plat ? » sous la dégustation en cave ; les deux ouvrent la même fenêtre.
-   - Les accords sont ci-dessous (ACCORDS) : une rubrique de la carte du restaurant, ses plats,
-     et pour chaque plat jusqu'à 6 vins désignés par leur identifiant (v001…), dans l'ordre voulu.
+   - Les plats et leurs vins se gèrent dans le back office (Outils › Accords mets & vins) :
+     table privée accords_plats, comme les fournisseurs. Seuls les plats VALIDÉS partent dans
+     la carte publiée (clé accordsPlats), au moment où l'on clique sur Publier.
    - Prix, noms et fiches viennent de la carte publiée : un vin retiré de la carte disparaît
-     de lui-même des accords ; un prix modifié est à jour sans rien toucher ici.
-   - Seuls les plats marqués ok: true sont montrés aux clients. Tant qu'aucun ne l'est,
-     l'onglet n'apparaît pas : le site reste identique.
-   - Aperçu de tous les accords, validés ou non : ajouter ?accords=apercu à l'adresse. */
+     de lui-même des accords ; 6 vins au plus par plat.
+   - Tant qu'aucun plat validé n'est publié, le bouton et l'encart restent cachés. */
 (function () {
   if (!window.Cave) return;
 
-  const ACCORDS = {
-    maj: '15/12/2026', // carte du restaurant d'octobre 2026
-    rubriques: [
-      { id: 'merveilles', nom: 'Nos petites merveilles', plats: [
-        { nom: 'Filets d’anchois de Mutriku et piquillos', vins: ['v192', 'v148', 'v193'], ok: false },
-        { nom: 'Foie gras mi-cuit', vins: ['v139', 'v141'], ok: false },
-        { nom: 'Rillettes de sardines', vins: ['v138', 'v192', 'v148'], ok: false },
-        { nom: 'L’œuf parfait de Caplanne', vins: ['v118', 'v117'], ok: false },
-        { nom: 'Txistorra de Navarre cuite au cidre', vins: ['v090', 'v166', 'v096'], ok: false },
-        { nom: 'Omelette de saison', vins: ['v002', 'v118', 'v081'], ok: false }
-      ] },
-      { id: 'viandes', nom: 'Nos viandes', plats: [
-        { nom: 'Tartare de bœuf', vins: ['v002', 'v079', 'v077'], ok: false },
-        { nom: 'Côte de cochon de Teruel', vins: ['v177', 'v179', 'v003'], ok: false },
-        { nom: 'Magret de canard', vins: ['v087', 'v103', 'v107'], ok: false },
-        { nom: 'Pièce de bœuf', vins: ['v010', 'v096', 'v054'], ok: false },
-        { nom: 'Côte de bœuf', vins: ['v175', 'v098', 'v107'], ok: false },
-        { nom: 'Côte de bœuf vitrine', vins: ['v183', 'v045', 'v028'], ok: false }
-      ] },
-      { id: 'poissons', nom: 'Nos poissons', plats: [
-        { nom: 'Filet de merlu à l’espagnole', vins: ['v148', 'v193', 'v133'], ok: false },
-        { nom: 'Gambas façon Lulu', vins: ['v192', 'v167', 'v134'], ok: false },
-        { nom: 'Thon mi-cuit', vins: ['v079', 'v161', 'v162'], ok: false },
-        { nom: 'Pavé de truite des Pyrénées', vins: ['v118', 'v193', 'v191'], ok: false },
-        { nom: 'Bar entier à l’espagnole', vins: ['v116', 'v134', 'v121'], ok: false },
-        { nom: 'Chipirons du chef', vins: ['v192', 'v166', 'v096'], ok: false }
-      ] },
-      { id: 'vegetarien', nom: 'Plat végétarien', plats: [
-        { nom: 'Curry de légumes', vins: ['v144', 'v190', 'v191'], ok: false }
-      ] },
-      { id: 'gourmandises', nom: 'Nos gourmandises', plats: [
-        { nom: 'Tourtière landaise', vins: ['v139', 'v141'], ok: false },
-        { nom: 'Riz au lait comme une crème brûlée', vins: ['v141'], ok: false },
-        { nom: 'Fromage de brebis', vins: ['v141', 'v096'], ok: false }
-      ] },
-      { id: 'menus', nom: 'Nos menus', plats: [
-        { nom: 'Menu Cidrerie traditionnel', vins: ['v103', 'v096', 'v193'], ok: false },
-        { nom: 'Menu Cidrerie 5 étoiles', vins: ['v141', 'v219', 'v098'], ok: false }
-      ] }
-    ]
-  };
-
   const { esc, priceTxt, ficheHTML, titreSection } = Cave;
   const MAX_VINS = 6;
-  const apercu = new URLSearchParams(location.search).get('accords') === 'apercu';
+  const apercu = false;
   let carte = null, filtre = 'tout', plat = null;
 
   /* ---------- styles ---------- */
@@ -92,14 +49,17 @@
 
   /* ---------- données ---------- */
   const parId = () => new Map((carte && carte.vins || []).filter(w => w.actif !== false).map(w => [String(w.id), w]));
+  const slug = t => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   function rubriquesVisibles() {
-    const vins = parId();
-    return ACCORDS.rubriques.map(r => ({
-      ...r,
-      plats: r.plats.filter(p => apercu || p.ok)
-        .map(p => ({ ...p, liste: p.vins.map(id => vins.get(id)).filter(Boolean).slice(0, MAX_VINS) }))
-        .filter(p => p.liste.length)
-    })).filter(r => r.plats.length);
+    const vins = parId(), rs = [], idx = new Map();
+    for (const p of (carte && carte.accordsPlats) || []) {
+      const liste = (p.vins || []).map(id => vins.get(String(id))).filter(Boolean).slice(0, MAX_VINS);
+      if (!liste.length) continue;
+      const nom = p.rubrique || 'Nos plats';
+      if (!idx.has(nom)) { idx.set(nom, { id: slug(nom), nom, plats: [] }); rs.push(idx.get(nom)); }
+      idx.get(nom).plats.push({ nom: p.nom, ok: true, liste });
+    }
+    return rs;
   }
 
   /* ---------- fenêtre ---------- */
@@ -195,5 +155,5 @@
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
-  window.CaveAccords = { ACCORDS, MAX_VINS };
+  window.CaveAccords = { MAX_VINS };
 })();
