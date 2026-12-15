@@ -42,6 +42,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" integrity="sha384-GFr3yTh5lJznCbZfpTtXnwboFsxqtTQoeTZCRHhE0579KrRmlCzen5AA8ohaB5ug" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script src="config.js?v=6"></script>
 <script src="common.js?v=30"></script>
+<script src="accords.js?v=1"></script>
 </head>
 <body>
 <div class="apercu" id="apercuBar" hidden><b>Aperçu du brouillon</b><span id="apercuTxt">Cette version n'est pas visible des clients tant qu'elle n'est pas publiée depuis le back office.</span></div>
@@ -74,7 +75,7 @@
   Cave.sb.auth.onAuthStateChange((_e,session)=>majAdmin(session));
 
   let carte=null;
-  const render=()=>{el.innerHTML=Cave.carteHTML(carte,opt)};
+  const render=()=>{el.innerHTML=Cave.carteHTML(carte,opt);document.dispatchEvent(new CustomEvent('cave:carte',{detail:carte}))};
   const fail=msg=>{el.innerHTML=`<p class="msg">${msg}</p>`};
 
   /* Fiche détaillée */

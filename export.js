@@ -12,7 +12,7 @@
   const enc = new TextEncoder();
   // Listes tirées de common.js : une nouvelle carte ou étiquette est sauvegardée sans retoucher ce fichier (audit)
   const CARTES_F = Object.keys(Cave.CARTES).flatMap(k => [`cartes/${k}.jpg`, `cartes/${k}-mini.jpg`]);
-  const SITE = [...CARTES_F, ...(Cave.etiquettesListe ? Cave.etiquettesListe() : []), 'index.html', 'admin.html', 'bar.html', 'common.js', 'carte.css', 'config.js', 'commande.js', 'export.js', 'logo-papa.png', 'LISEZMOI.md'];
+  const SITE = [...CARTES_F, ...(Cave.etiquettesListe ? Cave.etiquettesListe() : []), 'index.html', 'admin.html', 'bar.html', 'common.js', 'carte.css', 'config.js', 'commande.js', 'export.js', 'accords.js', 'logo-papa.png', 'LISEZMOI.md'];
   const TABLES = ['admins', 'sections', 'vins', 'publications', 'commande_fournisseurs', 'commandes', 'historique', 'bar_sections', 'bar_produits', 'bar_commandes', 'paniers'];
   const RESTORE_ORDER = ['admins', 'sections', 'vins', 'commande_fournisseurs', 'commandes', 'publications', 'bar_sections', 'bar_produits', 'bar_commandes', 'paniers'];
 

@@ -72,5 +72,5 @@ Corrigé le 14/12/2026 : Loire (15 communes perdues, Anjou et Muscadet troués),
 | A7 Relever à nouveau le schéma après toute modification de la base | Garder `schema.sql` fidèle | À chaque migration |
 | **A2** Sauvegarder aussi les tables privées (brouillon, bar, commandes) : bouton « Exporter tout » au moins une fois par semaine | La sauvegarde quotidienne GitHub ne copie que la carte publiée | Sommelier |
 | A3 | Réordonnancement en une seule requête (fonction SQL) | Après A1 |
-| A4 | Contrôle `droit de bouchon ≤ prix sur table` dans la fiche | Prochaine évolution |
+| A4 | Contrôle du droit de bouchon dans la fiche | **Fait le 15/12/2026** : avertissement selon la règle de la maison (5 / 8 / 10 €), prix historiques exclus (`PRIX_HISTORIQUES`) |
 | A5 | Sortir le JavaScript intégré d'admin.html et bar.html dans des fichiers communs | Maintenabilité |

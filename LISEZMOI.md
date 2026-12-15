@@ -20,6 +20,7 @@ Faites les étapes 1 et 2 à la suite : entre les deux, l'ancienne carte publiqu
 | `admin.html` | Back office sommelier (connexion obligatoire) |
 | `bar.html` | Back office du bar (produits, rayons, commandes ; connexion obligatoire) |
 | `commande.js`, `export.js` | Mode commande fournisseurs (cave et bar) ; bouton « Exporter tout » (copie de secours) |
+| `accords.js` | Onglet « Accords mets-vins » de la carte publique : les accords plat → vins sont écrits dans ce fichier (liste `ACCORDS`). Seuls les plats marqués `ok: true` sont montrés ; tant qu'aucun ne l'est, l'onglet est caché. Aperçu de tous les accords : `index.html?accords=apercu`. Lien direct vers l'onglet : `index.html#accords`. N'écrit rien dans la base. |
 | `config.js` | **À remplir** : adresse et clé Supabase |
 | `common.js`, `carte.css` | Code partagé (ne pas modifier) |
 | `supabase/schema.sql` | Schéma complet de la base (tables, sécurité, fonctions, droits), relevé le 13/12/2026 : suffit pour recréer la base dans un nouveau projet |
@@ -93,6 +94,7 @@ Durée totale : environ 20 minutes. Tout est gratuit.
   - **Aperçu ↗** : la carte telle qu'elle sera publiée (visible uniquement une fois connecté).
   - **Publier** : affiche la liste des changements, puis met la carte clients à jour (en direct sur les téléphones déjà ouverts).
   - **Versions publiées** : les 50 dernières versions ; « Republier » remet une ancienne version en ligne sans toucher au brouillon.
+  - **Règle du droit de bouchon** : dans la fiche, un avertissement orange signale un droit de bouchon différent de la règle de la maison (5 € si le prix à emporter est de 25 € ou moins, 8 € au-delà, 10 € pour un magnum). Il ne bloque rien. Les prix historiques voulus sont listés dans `PRIX_HISTORIQUES` (admin.html).
   - **Fiche** d'un vin › *Présentation aux clients* : description, dégustation, accords, coup de cœur. Le ♡ du tableau marque un coup de cœur en un clic.
   - Historique détaillé de chaque modification : Supabase › *Table Editor* › table `historique`.
 
@@ -106,7 +108,7 @@ Les magnums reprennent la photo de la bouteille 75 cl (liste `ETQ_ALIAS` de `com
 ## Éviter les régressions
 
 - **Vérification automatique** : à chaque envoi, GitHub lance `outils/verifier.mjs` (onglet *Actions*). Une croix rouge = un problème à corriger (erreur de syntaxe, image de carte ou d'étiquette manquante, fichier oublié, numéro `?v=` différent d'une page à l'autre). On peut aussi la lancer soi-même : `node outils/verifier.mjs`.
-- **Numéros de version** : quand `common.js`, `commande.js`, `export.js` ou `carte.css` change, augmentez son `?v=` **dans toutes les pages** qui l'appellent (sinon les téléphones gardent l'ancienne version en cache). Pour une carte refaite : `CARTES_V` dans `common.js`.
+- **Numéros de version** : quand `common.js`, `commande.js`, `export.js`, `accords.js` ou `carte.css` change, augmentez son `?v=` **dans toutes les pages** qui l'appellent (sinon les téléphones gardent l'ancienne version en cache). Pour une carte refaite : `CARTES_V` dans `common.js`.
 - **Temps réel** : les back offices appliquent directement chaque modification reçue, sans relire toute la base ; une relecture complète n'a lieu qu'après une coupure réseau.
 - **Nouvelle carte de vignoble** : suivre le document « Méthode des cartes des vignobles » (images dans `cartes/`, `REG_COURT`, `REG_ART`, `CARTES`, `carteDe()` dans `common.js`, `ZONES` et la barre des régions dans `index.html`).
 

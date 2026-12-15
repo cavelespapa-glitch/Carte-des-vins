@@ -744,7 +744,18 @@ function updCalc(){
   const t=parseNum($('#d_prixTable').value),b=parseNum($('#d_droitBouchon').value),a=parseNum($('#d_prixAchat').value);
   let s='';if(t!=null&&b!=null&&!isNaN(t)&&!isNaN(b))s=`Prix cave à emporter : <b>${eur(t-b)} €</b>`;
   if(a&&t&&!isNaN(a)&&!isNaN(t))s+=` · coefficient sur table <b>×${(t/(a*1.2)).toLocaleString('fr-FR',{maximumFractionDigits:2})}</b> (achat TTC)`;
-  $('#d_calc').innerHTML=s||'Le prix cave à emporter se calcule : prix sur table − droit de bouchon.';
+  $('#d_calc').innerHTML=(s||'Le prix cave à emporter se calcule : prix sur table − droit de bouchon.')+regleBouchon(t,b);
+}
+/* Règle de la maison (Julien, 15/12/2026) : prix à emporter = achat × 1,8 ; droit de bouchon 5 € jusqu'à 25 € à emporter,
+   8 € au-delà, 10 € pour un magnum. Simple avertissement, jamais bloquant. Les prix historiques (augmentation fixe
+   d'origine, données perdues) sont exclus : ajouter ici l'identifiant d'un vin dont l'écart est voulu. */
+const PRIX_HISTORIQUES=new Set(['v003','v049','v124','v074','v095','v129','v191','v104','v189','v229','v056']);
+function regleBouchon(t,b){
+  if(t==null||b==null||isNaN(t)||isNaN(b)||PRIX_HISTORIQUES.has(editingId))return '';
+  const mag=/magnum/i.test($('#d_format').value||''),e=t-b,att=mag?10:(e<=25?5:8);
+  if(b===att)return '';
+  const pourquoi=mag?'magnum':(e<=25?'prix à emporter jusqu’à 25 €':'prix à emporter au-delà de 25 €');
+  return `<br><span style="color:var(--warn)">⚠ Règle de la maison : droit de bouchon <b>${att} €</b> (${pourquoi}), soit <b>${eur(e+att)} €</b> sur table pour garder ${eur(e)} € à emporter. Ignorez si l’écart est voulu.</span>`;
 }
 ['#d_prixTable','#d_droitBouchon','#d_prixAchat'].forEach(s=>$(s).addEventListener('input',updCalc));
 $('#dClose').onclick=closeDrawer;$('#dCancel').onclick=closeDrawer;
@@ -889,6 +900,6 @@ async function start(){
 })();
 </script>
 <script src="commande.js?v=11"></script>
-<script src="export.js?v=7"></script>
+<script src="export.js?v=8"></script>
 </body>
 </html>
