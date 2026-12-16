@@ -44,6 +44,9 @@
 .accords-dlg .acc-pied{margin:18px 0 0;font-size:11px;color:var(--c-soft);text-align:center}
 .accords-dlg :is(button):focus-visible{outline:2px solid #E5B200;outline-offset:2px}
 @media (max-width:640px){dialog.accords-dlg{width:100vw;max-width:100vw;max-height:92dvh;margin:auto 0 0;border-radius:14px 14px 0 0}}
+html.acc-ouverte{overflow:hidden}
+html.acc-ouverte body{position:fixed;left:0;right:0;width:100%;overflow:hidden}
+.accords-dlg .fiche-in{overscroll-behavior:contain}
 @media print{.tools .acc-btn,.carte .acc-encart,dialog.accords-dlg{display:none!important}}`;
   document.head.appendChild(css);
 
@@ -92,10 +95,20 @@
       <p class="acc-i">Choisissez un plat de notre carte : le sommelier vous propose les vins qui l’accompagnent.${apercu ? ' <b style="color:#E5B200">Aperçu : les plats « à valider » ne sont pas visibles des clients.</b>' : ''}</p>
       <div class="acc-f" role="group" aria-label="Rubriques">${chips}</div>${liste}${pied}`;
   }
+  // Page derrière immobile tant que la fenêtre est ouverte (sinon le menu « saute » sur téléphone)
+  let pageY = 0;
+  function bloquer() {
+    const h = document.documentElement; if (h.classList.contains('acc-ouverte')) return;
+    pageY = window.scrollY; document.body.style.top = -pageY + 'px'; h.classList.add('acc-ouverte');
+  }
+  function debloquer() {
+    const h = document.documentElement; if (!h.classList.contains('acc-ouverte')) return;
+    h.classList.remove('acc-ouverte'); document.body.style.top = ''; window.scrollTo(0, pageY);
+  }
   function ouvrir() {
     if (!dlg) return;
     plat = null; render();
-    if (!dlg.open) dlg.showModal();
+    if (!dlg.open) { dlg.showModal(); bloquer(); }
     dlg.querySelector('.fiche-in').scrollTop = 0;
   }
   function creerDialogue() {
@@ -114,7 +127,7 @@
       corps.innerHTML = ficheHTML(w, carte.sections.find(x => x.id === w.section), { out: true, mil: true });
       fiche.showModal(); corps.scrollTop = 0; // la fiche s'ouvre par-dessus ; la fermer ramène aux accords
     });
-    dlg.addEventListener('close', () => { if (location.hash === '#accords') history.replaceState(null, '', location.pathname + location.search) });
+    dlg.addEventListener('close', () => { debloquer(); if (location.hash === '#accords') history.replaceState(null, '', location.pathname + location.search) });
   }
 
   /* ---------- points d'entrée sur la carte ---------- */
