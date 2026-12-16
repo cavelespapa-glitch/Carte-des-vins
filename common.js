@@ -133,7 +133,7 @@
     // Les vignobles de France : carte cliquable (écran uniquement)
     // Ordre des cartes régionales : celui de leur première apparition dans la carte des vins
     const regOrdre = [];
-    for (const sc of secs) for (const w of (bySec.get(sc.id) || [])) { const k = carteDe(w.region); if (k && k !== 'france' && k !== 'espagne' && !regOrdre.includes(k)) regOrdre.push(k) }
+    for (const sc of secs) for (const w of (bySec.get(sc.id) || [])) { const k = carteDe(w.region); if (k && k !== 'france' && !ETRANGER.includes(k) && !regOrdre.includes(k)) regOrdre.push(k) }
     for (const k of ['loire', 'bordelais', 'sudouest', 'bourgogne', 'beaujolais', 'rhone', 'provence', 'languedoc', 'corse']) if (!regOrdre.includes(k)) regOrdre.push(k);
     if (opt.interactive && carte.vins.some(w => w.actif !== false)) h += `<section class="vignobles" aria-labelledby="vignTitre"><h2 id="vignTitre">Les vignobles de France</h2>
       <p>Touchez ${regOrdre.map(k => REG_ART[k]).join(', ').replace(/, ([^,]*)$/, ' ou $1')} pour ouvrir leur carte détaillée. Dans la carte des vins, le nom de ces régions ouvre aussi leur carte.</p>
@@ -183,11 +183,11 @@
   }
 
   // Cartes des vignobles (images dans cartes/) : région de la carte → carte à ouvrir
-  const REG_COURT = { loire: 'Loire', bordelais: 'Bordelais', sudouest: 'Sud-Ouest', bourgogne: 'Bourgogne', beaujolais: 'Beaujolais', rhone: 'Vallée du Rhône', provence: 'Provence', languedoc: 'Languedoc-Roussillon', corse: 'Corse', espagne: 'Espagne' };
-  const REG_ART = { loire: 'le Val de Loire', bordelais: 'le Bordelais', sudouest: 'le Sud-Ouest', bourgogne: 'la Bourgogne', beaujolais: 'le Beaujolais', rhone: 'la vallée du Rhône', provence: 'la Provence', languedoc: 'le Languedoc-Roussillon', corse: 'la Corse', espagne: 'l\'Espagne' };
-  const ETRANGER = ['espagne']; // cartes des pays étrangers, dans l'ordre d'affichage (section « Les vignobles du monde »)
-  const CARTES_V = '18'; // à augmenter quand une carte est refaite (force le rafraîchissement)
-  const CARTES = { france: 'Les Vignobles de France', loire: 'Le Val de Loire', bordelais: 'Le Bordelais', sudouest: 'Le Sud-Ouest', bourgogne: 'La Bourgogne', rhone: 'La Vallée du Rhône', provence: 'La Provence', beaujolais: 'Le Beaujolais', languedoc: 'Le Languedoc-Roussillon', corse: 'La Corse', espagne: 'L\'Espagne' };
+  const REG_COURT = { loire: 'Loire', bordelais: 'Bordelais', sudouest: 'Sud-Ouest', bourgogne: 'Bourgogne', beaujolais: 'Beaujolais', rhone: 'Vallée du Rhône', provence: 'Provence', languedoc: 'Languedoc-Roussillon', corse: 'Corse', espagne: 'Espagne', italie: 'Italie' };
+  const REG_ART = { loire: 'le Val de Loire', bordelais: 'le Bordelais', sudouest: 'le Sud-Ouest', bourgogne: 'la Bourgogne', beaujolais: 'le Beaujolais', rhone: 'la vallée du Rhône', provence: 'la Provence', languedoc: 'le Languedoc-Roussillon', corse: 'la Corse', espagne: 'l\'Espagne', italie: 'l\'Italie' };
+  const ETRANGER = ['espagne', 'italie']; // cartes des pays étrangers, dans l'ordre d'affichage (section « Les vignobles du monde »)
+  const CARTES_V = '19'; // à augmenter quand une carte est refaite (force le rafraîchissement)
+  const CARTES = { france: 'Les Vignobles de France', loire: 'Le Val de Loire', bordelais: 'Le Bordelais', sudouest: 'Le Sud-Ouest', bourgogne: 'La Bourgogne', rhone: 'La Vallée du Rhône', provence: 'La Provence', beaujolais: 'Le Beaujolais', languedoc: 'Le Languedoc-Roussillon', corse: 'La Corse', espagne: 'L\'Espagne', italie: 'L\'Italie' };
   function carteDe(region) {
     const r = String(region || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
     if (!r) return null;
@@ -201,6 +201,7 @@
     if (/sud.?ouest|gascogne|madiran|pacherenc|irouleguy|jurancon|bearn|tursan|cahors|bergerac|gaillac|fronton|marcillac|marmandais|tolosan|landes/.test(r)) return 'sudouest';
     if (/provence|bandol|cassis|bellet|palette|pierrevert/.test(r)) return 'provence';
     if (/espagne|spain/.test(r)) return 'espagne';
+    if (/italie|italy|italia/.test(r)) return 'italie';
     return null; // Alsace, Champagne, Jura… : cartes à venir
   }
   const ICO_CARTE = '<svg class="map-ic" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M1.5 3.5l4-1.5 5 1.5 4-1.5v10l-4 1.5-5-1.5-4 1.5z M5.5 2v10 M10.5 3.5v10" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>';

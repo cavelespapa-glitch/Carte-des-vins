@@ -206,7 +206,7 @@ def inter(a, b): return not (a[2] <= b[0] or b[2] <= a[0] or a[3] <= b[1] or b[3
 
 # villes
 VILLES = ['Roma', 'Milano', 'Napoli', 'Torino', 'Firenze', 'Palermo', 'Genova', 'Bari', 'Bologna', 'Venezia', 'Verona', 'Cagliari', 'Catania', 'Perugia', 'Ancona', 'Pescara', 'Trento', 'Sassari', 'Reggio Calabria', 'Lecce', 'Potenza', 'Siena']
-fV = font(17)
+fV = font(17, wght=500)
 vpts = []
 for f in fond['villes']['features']:
     p = f['properties']
@@ -217,7 +217,7 @@ for n, x, y in vpts:
     boxes.append((x - 6, y - 6, x + 6, y + 6))
 
 # noms de regions (capitales espacees, or fonce)
-fR = font(22, wght=520)
+fR = font(23, wght=560)
 def spaced(t): return ' '.join(t.upper())
 REG_POS = {  # ajustements a la main (lon, lat) pour degager les aires
     'Piemonte': (7.55, 44.45), "Valle d'Aosta": (7.35, 45.83), 'Lombardia': (9.95, 46.25), 'Trentino-Alto Adige': (11.35, 46.62),
@@ -228,7 +228,7 @@ REG_POS = {  # ajustements a la main (lon, lat) pour degager les aires
 for r, (lo, la_) in REG_POS.items():
     x, y = P(lo, la_); t = spaced(r)
     bb = dr.textbbox((x, y), t, font=fR, anchor='mm')
-    dr.text((x, y), t, font=fR, anchor='mm', fill=hexc('#A08F68'), stroke_width=2, stroke_fill=hexc('#FBFAF6'))
+    dr.text((x, y), t, font=fR, anchor='mm', fill=hexc('#8F7D55'), stroke_width=3, stroke_fill=hexc('#FBFAF6'))
     boxes.append(bb)
 
 # villes (noms) avant les DOCG, qui les evitent
@@ -243,7 +243,7 @@ for n, x, y in vpts:
 
 # ---------- etiquettes DOCG ----------
 print('etiquettes…')
-fL = font(16, it=True, wght=560)
+fL = font(17, it=True, wght=600)
 anchR = {}
 for k in DOCG:
     if k not in masks: continue
@@ -330,7 +330,7 @@ im.paste(crop, (mx0, my0))
 dr.rectangle((mx0 - 1, my0 - 1, mx0 + cw, my0 + ch), outline=hexc('#8A7F6A'), width=1)
 anchE = {k: (anchR[k][0] - ex0 + mx0, anchR[k][1] - ey0 + my0) for k in in_enc}
 bE = [(ENC[0], ENC[1], ENC[2], ENC[1] + 58), (mx0, my0 + ch + 8, mx0 + 110, my0 + ch + 26)]
-fLE = font(15, it=True, wght=560)
+fLE = font(16, it=True, wght=600)
 placedE = placer(dr, in_enc, anchE, bE, (ENC[0] + 4, ENC[1] + 58, ENC[2] - 4, ENC[3] - 4), fLE,
                  lambda b: cov(integR, (b[0] - mx0 + ex0, b[1] - my0 + ey0, b[2] - mx0 + ex0, b[3] - my0 + ey0), WR, HR),
                  (0, 22, 36, 52, 70, 90, 115, 140, 170, 200, 235), sx=1.4)
@@ -369,10 +369,10 @@ for reg in ORDRE:
     for k in ks: lines.append(('E', DOCG[k]['nom'] + (' *' if DOCG[k].get('repere') else ''), k))
 panel(PANA); panel(PANB)
 dr = ImageDraw.Draw(im)
-fH = font(15, wght=650); fE = font(15)
-LH = 19.5
-cols = [(PANA[0] + 18, PANA[1] + 44), (PANA[0] + 302, PANA[1] + 44), (PANA[0] + 586, PANA[1] + 44), (PANB[0] + 18, PANB[1] + 16)]
-colw = [270, 270, 262, 360]
+fH = font(15, wght=680); fE = font(16, wght=480)
+LH = 20
+cols = [(PANA[0] + 16, PANA[1] + 44), (PANA[0] + 304, PANA[1] + 44), (PANA[0] + 578, PANA[1] + 44), (PANB[0] + 18, PANB[1] + 16)]
+colw = [284, 270, 282, 360]
 dr.text(((PANA[0] + PANA[2]) / 2, PANA[1] + 22), 'Les DOCG, région par région', font=font(24, wght=600), anchor='mm', fill=NOIR)
 ci = 0; x, y = cols[0]
 bottom = lambda ci: (PANA[3] if ci < 3 else PANB[3]) - 14
@@ -388,7 +388,7 @@ for i, (kind, t, k) in enumerate(lines):
         c = PAL[col[k]]
         dr.rectangle((x, y + 3, x + 16, y + 14), fill=tuple(int(v) for v in c), outline=tuple(int(v * .62) for v in c))
         f = fE; sz = 14
-        while dr.textlength(t, font=f) > colw[ci] - 26 and sz > 12: sz -= 1; f = font(sz)
+        while dr.textlength(t, font=f) > colw[ci] - 28 and sz > 14: sz -= 1; f = font(sz, wght=480)
         dr.text((x + 24, y + 1), t, font=f, anchor='lt', fill=INK); y += LH
 print('index : colonnes utilisees', ci + 1, 'derniere y', y)
 
