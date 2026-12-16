@@ -229,6 +229,11 @@
     if (y0 != null && (a = body.querySelector(anchor))) body.scrollTop += a.getBoundingClientRect().top - y0;
   }
 
+  // Pas des boutons de quantité : cartons et fûts à l'unité, magnums par 1 et 3, bouteilles par 6 et 12
+  const UNITE = /f[uû]ts?\b|carton|keg/i, MAGNUM = /magnum|150\s*cl|1[,.]5\s*l\b/i;
+  const pas = w => UNITE.test(w.format || '') ? [1] : MAGNUM.test(w.format || '') ? [1, 3] : [6, 12];
+  const qteTxt = (w, d) => UNITE.test(w.format || '') ? `${d} unité${d > 1 ? 's' : ''}` : MAGNUM.test(w.format || '') ? `${d} magnum${d > 1 ? 's' : ''}` : `${d} bouteilles`;
+
   function drawPanier() {
     const fs = [...new Set(wines().map(fOf))].sort(byF);
     const ql = q.toLowerCase();
@@ -240,11 +245,9 @@
       return `<li class="${n ? 'in' : ''}"><div class="nm"><b>${dot(w)}${esc([w.producteur, w.cuvee].filter(Boolean).join(' · '))}</b>
         <small>${esc([w.appellation, w.millesime, w.format].filter(Boolean).join(' · '))}${w.actif ? '' : ` · <em>${esc(K.horsListe)}</em>`}</small>
         <small class="fo">${esc(rawF(w))}${fOf(w) !== rawF(w) ? ' → commandé chez ' + esc(fOf(w)) : ''}${w.prixAchat != null ? ' · ' + eur(w.prixAchat) + ' HT' : ''}</small></div>
-        <div class="qty"><button type="button" data-q="${esc(w.id)}" data-d="-12" aria-label="Retirer 12 bouteilles">−12</button>
-        <button type="button" data-q="${esc(w.id)}" data-d="-6" aria-label="Retirer 6 bouteilles">−6</button>
+        <div class="qty">${pas(w).slice().reverse().map(d => `<button type="button" data-q="${esc(w.id)}" data-d="-${d}" aria-label="Retirer ${qteTxt(w, d)}">−${d}</button>`).join('')}
         <input type="text" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" data-qi="${esc(w.id)}" value="${n || ''}" placeholder="0" aria-label="Quantité (touchez pour saisir)">
-        <button type="button" data-q="${esc(w.id)}" data-d="6" aria-label="Ajouter 6 bouteilles">+6</button>
-        <button type="button" data-q="${esc(w.id)}" data-d="12" aria-label="Ajouter 12 bouteilles">+12</button></div></li>`;
+        ${pas(w).map(d => `<button type="button" data-q="${esc(w.id)}" data-d="${d}" aria-label="Ajouter ${qteTxt(w, d)}">+${d}</button>`).join('')}</div></li>`;
     }).join('');
     const gs = allGroups();
     const cartH = gs.length ? gs.map(g => {
@@ -265,7 +268,7 @@
         <div class="acts"><button class="btn primary" type="button" data-mail="${esc(nom)}">Préparer le mail</button>
           <button class="btn" type="button" data-copy="${esc(nom)}">Copier le texte</button>
           ${g.mine.length ? `<button class="btn ghost" type="button" data-empty="${esc(nom)}">Vider</button>` : ''}</div></article>`;
-    }).join('') : '<div class="empty">Panier vide. Ajoutez des quantités avec +6 ou +12, ou tapez le nombre voulu.</div>';
+    }).join('') : '<div class="empty">Panier vide. Ajoutez des quantités avec les boutons + (6 et 12 pour les bouteilles, 1 et 3 pour les magnums, 1 pour les cartons et fûts), ou tapez le nombre voulu.</div>';
     return `<div class="cmd-grid"><div class="cmd-list">
       <div class="cmd-filters"><input type="search" id="cmdQ" placeholder="${esc(K.recherche)}" value="${esc(q)}" aria-label="Rechercher">
         <select id="cmdF" aria-label="Fournisseur"><option value="">Tous les fournisseurs</option>${fs.map(f => `<option${f === fF ? ' selected' : ''}>${esc(f)}</option>`).join('')}</select>
