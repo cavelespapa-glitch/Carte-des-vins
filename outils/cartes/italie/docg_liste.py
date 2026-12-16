@@ -5,7 +5,7 @@ DOCG = {
 'Lombardia':['Franciacorta','Oltrepò Pavese metodo classico','Scanzo','Sforzato di Valtellina','Valtellina Superiore'],
 'Veneto':['Amarone della Valpolicella','Bagnoli Friularo','Bardolino Superiore','Colli Asolani','Colli di Conegliano',"Colli Euganei Fior d'Arancio",'Conegliano Valdobbiadene','Lison','Montello','Piave Malanotte','Recioto della Valpolicella','Recioto di Gambellara','Recioto di Soave','Soave Superiore'],
 'Friuli-Venezia Giulia':['Colli Orientali del Friuli Picolit','Ramandolo','Rosazzo'],
-'Emilia-Romagna':['Colli Bolognesi Classico Pignoletto','Romagna Albana'],
+'Emilia-Romagna':['Colli Bolognesi Pignoletto','Romagna Albana'],
 'Toscana':['Brunello di Montalcino','Carmignano','Chianti','Chianti Classico','Elba Aleatico Passito','Montecucco Sangiovese','Morellino di Scansano','Suvereto','Val di Cornia Rosso','Vernaccia di San Gimignano','Vino Nobile di Montepulciano'],
 'Umbria':['Montefalco Sagrantino','Torgiano Rosso Riserva'],
 'Marche':['Castelli di Jesi Verdicchio Riserva','Conero','Offida','Verdicchio di Matelica Riserva','Vernaccia di Serrapetrona'],

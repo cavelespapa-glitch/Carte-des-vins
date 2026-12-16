@@ -15,5 +15,5 @@ Les chemins d'entrée par défaut pointent vers `/mnt/user-data/uploads/Download
 - Fond : Natural Earth (domaine public).
 
 ## À contrôler (loi 2)
-- Liste des DOCG contre la liste MASAF (Canelli, 2023, absente des données).
+- Liste des DOCG contrôlée le 16/12/2026 (78 au total, Lison compté en Vénétie et au Frioul). Canelli (2023) absente des données : repère au bourg, aire à tracer.
 - Chianti Classico recadré à la main (`CC_ZONE` dans `italie.py`).
