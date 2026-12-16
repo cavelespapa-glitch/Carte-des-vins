@@ -87,10 +87,10 @@
   const hasDetails = w => DETAILS.some(f => w[f] && String(w[f]).trim());
 
   // Photos d'étiquettes (dossier etiquettes/, une image par vin : <id>.jpg)
-  const ETQ_V = '4'; // à augmenter quand une photo est remplacée
-  const ETIQUETTES = new Set(["x04", "v001", "v002", "v003", "v005", "v012", "v013", "v014", "v015", "v016", "v017", "v018", "v019", "v020", "v021", "v023", "v025", "v026", "v027", "v028", "v029", "v031", "v032", "v033", "v034", "v035", "v037", "v038", "v039", "v040", "v041", "v042", "v044", "v045", "v046", "v047", "v048", "v049", "v050", "v052", "v053", "v054", "v055", "v056"]);
+  const ETQ_V = '5'; // à augmenter quand une photo est remplacée
+  const ETIQUETTES = new Set(["x04", "v001", "v002", "v003", "v005", "v012", "v013", "v014", "v015", "v016", "v017", "v018", "v019", "v020", "v021", "v023", "v025", "v026", "v027", "v028", "v029", "v031", "v032", "v033", "v034", "v035", "v037", "v038", "v039", "v040", "v041", "v042", "v044", "v045", "v046", "v047", "v048", "v049", "v050", "v052", "v053", "v054", "v055", "v056", "v058", "v059", "v061", "v062", "v063", "v064", "v065", "v066", "v067", "v069", "v070", "v071", "v072", "v073", "v074", "v075", "v076", "v077", "v078", "v079", "v080", "v081", "v082", "v083", "v084", "v085", "v086", "v088", "v089", "v090", "v091", "v092", "v093", "v094", "v096", "v097", "v098", "v099", "v100", "v103", "v104", "v105", "v107", "v108", "v110"]);
   // Magnums : même étiquette que la bouteille 75 cl
-  const ETQ_ALIAS = { v202: 'v026', v203: 'v037', v208: 'v041', v209: 'v045', v210: 'v046', v212: 'v050', v214: 'v052', v216: 'v055' };
+  const ETQ_ALIAS = { v202: 'v026', v203: 'v037', v208: 'v041', v209: 'v045', v210: 'v046', v212: 'v050', v214: 'v052', v216: 'v055', v218: 'v093' };
   function etiquetteDe(w) {
     const id = String(w && w.id || '');
     const k = ETIQUETTES.has(id) ? id : ETQ_ALIAS[id];
