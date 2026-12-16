@@ -147,7 +147,15 @@
       <button type="button" class="hot" data-carte="beaujolais" aria-haspopup="dialog" aria-label="Carte du Beaujolais" style="left:51%;top:56%;width:12%;height:7%"></button>
       <button type="button" class="hot" data-carte="languedoc" aria-haspopup="dialog" aria-label="Carte du Languedoc-Roussillon" style="left:40%;top:73%;width:22%;height:13%"></button>
       <button type="button" class="hot" data-carte="corse" aria-haspopup="dialog" aria-label="Carte de la Corse" style="left:87%;top:78%;width:11%;height:19%"></button></div>
-      <div class="reg-chips">${regOrdre.map(k => `<button type="button" data-carte="${k}">${REG_COURT[k]}</button>`).join('')}<button type="button" data-carte="espagne">Espagne</button></div></section>`;
+      <div class="reg-chips">${regOrdre.map(k => `<button type="button" data-carte="${k}">${REG_COURT[k]}</button>`).join('')}</div></section>`;
+    // Les vignobles du monde : une vignette par pays qui a sa carte (rangés après la France)
+    const etr = ETRANGER.filter(k => CARTES[k]);
+    if (opt.interactive && etr.length && carte.vins.some(w => w.actif !== false)) {
+      const appel = k => [...new Set(carte.vins.filter(w => w.actif !== false && carteDe(w.region) === k).map(w => w.appellation).filter(Boolean))];
+      h += `<section class="vignobles monde" aria-labelledby="mondeTitre"><h2 id="mondeTitre">Les vignobles du monde</h2>
+      <p>Nos vins d’ailleurs, pays par pays : touchez une carte pour l’ouvrir.</p>
+      <div class="pays">${etr.map(k => { const a = appel(k); return `<button type="button" class="pays-c" data-carte="${k}" aria-haspopup="dialog"><img src="cartes/${k}-mini.jpg?v=${CARTES_V}" alt="" width="720" height="900" loading="lazy"><b>${esc(REG_COURT[k])}</b><small>${esc(a.slice(0, 3).join(', '))}${a.length > 3 ? '…' : ''}</small></button>` }).join('')}</div></section>`;
+    }
 
     let any = false;
     for (const s of secs) {
@@ -177,6 +185,7 @@
   // Cartes des vignobles (images dans cartes/) : région de la carte → carte à ouvrir
   const REG_COURT = { loire: 'Loire', bordelais: 'Bordelais', sudouest: 'Sud-Ouest', bourgogne: 'Bourgogne', beaujolais: 'Beaujolais', rhone: 'Vallée du Rhône', provence: 'Provence', languedoc: 'Languedoc-Roussillon', corse: 'Corse', espagne: 'Espagne' };
   const REG_ART = { loire: 'le Val de Loire', bordelais: 'le Bordelais', sudouest: 'le Sud-Ouest', bourgogne: 'la Bourgogne', beaujolais: 'le Beaujolais', rhone: 'la vallée du Rhône', provence: 'la Provence', languedoc: 'le Languedoc-Roussillon', corse: 'la Corse', espagne: 'l\'Espagne' };
+  const ETRANGER = ['espagne']; // cartes des pays étrangers, dans l'ordre d'affichage (section « Les vignobles du monde »)
   const CARTES_V = '18'; // à augmenter quand une carte est refaite (force le rafraîchissement)
   const CARTES = { france: 'Les Vignobles de France', loire: 'Le Val de Loire', bordelais: 'Le Bordelais', sudouest: 'Le Sud-Ouest', bourgogne: 'La Bourgogne', rhone: 'La Vallée du Rhône', provence: 'La Provence', beaujolais: 'Le Beaujolais', languedoc: 'Le Languedoc-Roussillon', corse: 'La Corse', espagne: 'L\'Espagne' };
   function carteDe(region) {
