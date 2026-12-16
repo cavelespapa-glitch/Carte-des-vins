@@ -303,11 +303,11 @@ def dessiner(dr, placed, anch, fnt, rep=5):
 
 # --- encart : Langhe, Roero et Monferrato (zoom x2) ---
 ENC_GEO = (7.68, 44.42, 8.82, 45.09)          # lon0, lat0, lon1, lat1
-ENC = (575, 1118, 962, 1566)                   # cadre de l'encart sur la carte principale
+ENC = (8, 790, 352, 1180)                      # cadre de l'encart : en mer, a l'ouest de la Corse
 ex0, ey0 = PR(ENC_GEO[0], ENC_GEO[3]); ex1, ey1 = PR(ENC_GEO[2], ENC_GEO[1])
 crop = im2.crop((int(ex0), int(ey0), int(ex1), int(ey1)))
 cw, ch = crop.size
-mx0 = ENC[0] + (ENC[2] - ENC[0] - cw) // 2; my0 = ENC[1] + 96
+mx0 = ENC[0] + (ENC[2] - ENC[0] - cw) // 2; my0 = ENC[1] + 64
 mainbox = (P(ENC_GEO[0], ENC_GEO[3]), P(ENC_GEO[2], ENC_GEO[1]))
 in_enc = [k for k in anchR if DOCG[k]['region'] == 'Piemonte' and ex0 + 6 < anchR[k][0] < ex1 - 6 and ey0 + 6 < anchR[k][1] < ey1 - 6]
 main_keys = [k for k in anchR if k not in in_enc]
@@ -324,14 +324,14 @@ dr.text((fx1 + 6, fy1 + 2), t, font=font(14, it=True), anchor='lt', fill=OR, str
 # panneau de l'encart
 panel(ENC)
 dr = ImageDraw.Draw(im)
-dr.text(((ENC[0] + ENC[2]) / 2, ENC[1] + 26), 'Langhe, Roero et Monferrato', font=font(21, wght=600), anchor='mm', fill=NOIR)
-dr.text(((ENC[0] + ENC[2]) / 2, ENC[1] + 52), 'le cœur du Piémont, agrandi deux fois', font=font(15, it=True), anchor='mm', fill=OR)
+dr.text(((ENC[0] + ENC[2]) / 2, ENC[1] + 22), 'Langhe, Roero et Monferrato', font=font(20, wght=600), anchor='mm', fill=NOIR)
+dr.text(((ENC[0] + ENC[2]) / 2, ENC[1] + 45), 'le cœur du Piémont, agrandi deux fois', font=font(14, it=True), anchor='mm', fill=OR)
 im.paste(crop, (mx0, my0))
 dr.rectangle((mx0 - 1, my0 - 1, mx0 + cw, my0 + ch), outline=hexc('#8A7F6A'), width=1)
 anchE = {k: (anchR[k][0] - ex0 + mx0, anchR[k][1] - ey0 + my0) for k in in_enc}
-bE = [(ENC[0], ENC[1], ENC[2], ENC[1] + 66), (mx0, my0 + ch + 8, mx0 + 110, my0 + ch + 26)]
+bE = [(ENC[0], ENC[1], ENC[2], ENC[1] + 58), (mx0, my0 + ch + 8, mx0 + 110, my0 + ch + 26)]
 fLE = font(15, it=True, wght=560)
-placedE = placer(dr, in_enc, anchE, bE, (ENC[0] + 6, ENC[1] + 66, ENC[2] - 6, ENC[3] - 6), fLE,
+placedE = placer(dr, in_enc, anchE, bE, (ENC[0] + 4, ENC[1] + 58, ENC[2] - 4, ENC[3] - 4), fLE,
                  lambda b: cov(integR, (b[0] - mx0 + ex0, b[1] - my0 + ey0, b[2] - mx0 + ex0, b[3] - my0 + ey0), WR, HR),
                  (0, 22, 36, 52, 70, 90, 115, 140, 170, 200, 235), sx=1.4)
 dessiner(dr, placedE, anchE, fLE, rep=7)
