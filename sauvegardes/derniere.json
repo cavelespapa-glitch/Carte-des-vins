@@ -1,6 +1,6 @@
 {
- "id": 6,
- "publie_le": "2026-12-14T13:06:54.456478+00:00",
+ "id": 8,
+ "publie_le": "2026-12-16T00:07:47.025745+00:00",
  "publie_par": "cavelespapa@gmail.com",
  "donnees": {
   "vins": [
@@ -2223,30 +2223,8 @@
     "degustation": null,
     "description": null,
     "sousSection": "",
-    "droitBouchon": 7.0,
+    "droitBouchon": 8.0,
     "classification": null
-   },
-   {
-    "id": "4c3c8319-5e4f-4dea-9de8-5a9a7256eb1a",
-    "pays": "France",
-    "cuvee": "Hestia",
-    "ordre": 1170,
-    "format": "Bouteille 75 cl",
-    "region": "Champagne",
-    "accords": "",
-    "cepages": "",
-    "couleur": "effervescent",
-    "section": "s1",
-    "millesime": "",
-    "prixTable": null,
-    "producteur": "M.Marcoult",
-    "appellation": "Champagne",
-    "coupDeCoeur": false,
-    "degustation": "",
-    "description": "",
-    "sousSection": "",
-    "droitBouchon": 5.0,
-    "classification": ""
    },
    {
     "id": "v111",
@@ -2832,14 +2810,14 @@
     "couleur": "blanc",
     "section": "s2",
     "millesime": "",
-    "prixTable": 34.0,
+    "prixTable": 37.0,
     "producteur": "Clos Lapeyre",
     "appellation": "Jurançon AOC",
     "coupDeCoeur": true,
     "degustation": null,
     "description": null,
     "sousSection": "",
-    "droitBouchon": 5.0,
+    "droitBouchon": 8.0,
     "classification": null
    },
    {
@@ -4317,6 +4295,28 @@
     "classification": null
    },
    {
+    "id": "4c3c8319-5e4f-4dea-9de8-5a9a7256eb1a",
+    "pays": "France",
+    "cuvee": "Hestia",
+    "ordre": 2290,
+    "format": "Bouteille 75 cl",
+    "region": "Champagne",
+    "accords": "",
+    "cepages": "",
+    "couleur": "effervescent",
+    "section": "s7",
+    "millesime": "",
+    "prixTable": 50.0,
+    "producteur": "M.Marcoult",
+    "appellation": "Champagne",
+    "coupDeCoeur": false,
+    "degustation": "",
+    "description": "",
+    "sousSection": "",
+    "droitBouchon": 8.0,
+    "classification": ""
+   },
+   {
     "id": "v229",
     "pays": "France",
     "cuvee": "Indigène Brut Blanc de Blanc des Terres Blanches Fines Bulles",
@@ -4450,6 +4450,224 @@
     "id": "s9",
     "nom": "Nos vins sans alcool",
     "ordre": 9
+   }
+  ],
+  "accordsPlats": [
+   {
+    "nom": "Filets d'anchois de Mutriku et piquillos",
+    "vins": [
+     "v192",
+     "v229",
+     "v195"
+    ],
+    "rubrique": "Nos petites merveilles"
+   },
+   {
+    "nom": "Foie gras mi-cuit",
+    "vins": [
+     "v141",
+     "v146",
+     "v228"
+    ],
+    "rubrique": "Nos petites merveilles"
+   },
+   {
+    "nom": "Rillettes de sardines",
+    "vins": [
+     "v197",
+     "v140",
+     "v147"
+    ],
+    "rubrique": "Nos petites merveilles"
+   },
+   {
+    "nom": "L'œuf parfait de Caplanne",
+    "vins": [
+     "v142",
+     "v124",
+     "v114"
+    ],
+    "rubrique": "Nos petites merveilles"
+   },
+   {
+    "nom": "Txistorra de Navarre cuite au cidre",
+    "vins": [
+     "v090",
+     "v179",
+     "v133"
+    ],
+    "rubrique": "Nos petites merveilles"
+   },
+   {
+    "nom": "Omelette de saison",
+    "vins": [
+     "v002",
+     "v118",
+     "v123"
+    ],
+    "rubrique": "Nos petites merveilles"
+   },
+   {
+    "nom": "Tartare de bœuf",
+    "vins": [
+     "v077",
+     "v001",
+     "v047"
+    ],
+    "rubrique": "Nos viandes"
+   },
+   {
+    "nom": "Côte de cochon de Teruel",
+    "vins": [
+     "v052",
+     "v134",
+     "f7962392-1c09-4daa-8f60-5861dad7870c"
+    ],
+    "rubrique": "Nos viandes"
+   },
+   {
+    "nom": "Magret de canard",
+    "vins": [
+     "v107",
+     "v093",
+     "v024"
+    ],
+    "rubrique": "Nos viandes"
+   },
+   {
+    "nom": "Pièce de bœuf",
+    "vins": [
+     "v071",
+     "v168",
+     "v171"
+    ],
+    "rubrique": "Nos viandes"
+   },
+   {
+    "nom": "Côte de bœuf",
+    "vins": [
+     "v054",
+     "v076",
+     "v181"
+    ],
+    "rubrique": "Nos viandes"
+   },
+   {
+    "nom": "Côte de bœuf vitrine",
+    "vins": [
+     "v028",
+     "v044",
+     "v072"
+    ],
+    "rubrique": "Nos viandes"
+   },
+   {
+    "nom": "Filet de merlu à l'espagnole",
+    "vins": [
+     "v133",
+     "v121",
+     "v190"
+    ],
+    "rubrique": "Nos poissons"
+   },
+   {
+    "nom": "Gambas façon Lulu",
+    "vins": [
+     "v167",
+     "v134",
+     "v161"
+    ],
+    "rubrique": "Nos poissons"
+   },
+   {
+    "nom": "Thon mi-cuit",
+    "vins": [
+     "v159",
+     "v032",
+     "v191"
+    ],
+    "rubrique": "Nos poissons"
+   },
+   {
+    "nom": "Pavé de truite des Pyrénées",
+    "vins": [
+     "v147",
+     "v129",
+     "v162"
+    ],
+    "rubrique": "Nos poissons"
+   },
+   {
+    "nom": "Bar entier à l'espagnole",
+    "vins": [
+     "v134",
+     "v121",
+     "v114"
+    ],
+    "rubrique": "Nos poissons"
+   },
+   {
+    "nom": "Chipirons du chef",
+    "vins": [
+     "v179",
+     "v136",
+     "v128"
+    ],
+    "rubrique": "Nos poissons"
+   },
+   {
+    "nom": "Curry de légumes",
+    "vins": [
+     "v190",
+     "v191",
+     "v159"
+    ],
+    "rubrique": "Plat végétarien"
+   },
+   {
+    "nom": "Tourtière landaise",
+    "vins": [
+     "v139",
+     "v141",
+     "v229"
+    ],
+    "rubrique": "Nos gourmandises"
+   },
+   {
+    "nom": "Riz au lait comme une crème brûlée",
+    "vins": [
+     "v139",
+     "v152",
+     "v149"
+    ],
+    "rubrique": "Nos gourmandises"
+   },
+   {
+    "nom": "Fromage de brebis",
+    "vins": [
+     "v146",
+     "v096",
+     "v197"
+    ],
+    "rubrique": "Nos gourmandises"
+   },
+   {
+    "nom": "Menu Cidrerie traditionnel",
+    "vins": [
+     "v026",
+     "v081",
+     "v040"
+    ],
+    "rubrique": "Nos menus"
+   },
+   {
+    "nom": "Menu Cidrerie 5 étoiles",
+    "vins": [
+     "v045",
+     "v064",
+     "v025"
+    ],
+    "rubrique": "Nos menus"
    }
   ]
  }
