@@ -215,6 +215,11 @@ for f in fond['villes']['features']:
 for n, x, y in vpts:
     dr.ellipse((x - 4, y - 4, x + 4, y + 4), fill=CREME, outline=NOIR, width=2)
     boxes.append((x - 6, y - 6, x + 6, y + 6))
+MAIN_DOM = [('Cantina Valpantena', 11.01732, 45.49741),   # Via Colonia Orfani di Guerra 5, Quinto (fiabilite 9)
+            ('Le Ragnaie', 11.47956, 43.03356),
+            ('Cantina dei Colli Morenici', 10.69406, 45.39569)]   # Ponti sul Mincio ; Plus Code 9MWV+7J (fiabilite 9)          # Loc. Le Ragnaie, Montalcino ; Plus Code 2FMH+CR (fiabilite 9)
+for _n, _lo, _la in MAIN_DOM:
+    _sx, _sy = P(_lo, _la); boxes.append((_sx - 12, _sy - 12, _sx + 12, _sy + 12))   # place de l'etoile Valpantena, que les noms de villes evitent
 
 # noms de regions (capitales espacees, or fonce)
 fR = font(23, wght=560)
@@ -222,7 +227,7 @@ def spaced(t): return ' '.join(t.upper())
 REG_POS = {  # ajustements a la main (lon, lat) pour degager les aires
     'Piemonte': (7.55, 44.45), "Valle d'Aosta": (7.35, 45.83), 'Lombardia': (9.95, 46.25), 'Trentino-Alto Adige': (11.35, 46.62),
     'Veneto': (12.05, 45.95), 'Friuli-Venezia Giulia': (12.9, 46.45), 'Liguria': (8.6, 44.0), 'Emilia-Romagna': (10.95, 44.35),
-    'Toscana': (11.0, 43.05), 'Umbria': (12.6, 42.95), 'Marche': (13.05, 43.55), 'Lazio': (12.55, 42.1), 'Abruzzo': (13.95, 42.15),
+    'Toscana': (10.85, 43.05), 'Umbria': (12.6, 42.95), 'Marche': (13.05, 43.55), 'Lazio': (12.55, 42.1), 'Abruzzo': (13.95, 42.15),
     'Molise': (14.55, 41.62), 'Campania': (14.95, 40.75), 'Puglia': (16.4, 41.0), 'Basilicata': (16.05, 40.35), 'Calabria': (16.35, 39.25),
     'Sicilia': (14.1, 37.55), 'Sardegna': (9.0, 40.1)}
 for r, (lo, la_) in REG_POS.items():
@@ -316,7 +321,30 @@ boxes.append(ENC)
 # cadre du zoom sur la carte principale
 (fx0, fy0), (fx1, fy1) = mainbox
 boxes.append((fx0, fy0, fx1, fy1))
+# Cantina Valpantena (Quinto di Valpantena, Verona) : notre Valpolicella — etoile doree, nom en gras
+def etoile0(dr_, cx, cy, r=10):
+    pts = [(cx + r * (1 if k % 2 == 0 else .45) * math.cos(math.radians(-90 + 36 * k)), cy + r * (1 if k % 2 == 0 else .45) * math.sin(math.radians(-90 + 36 * k))) for k in range(10)]
+    dr_.polygon(pts, fill=hexc('#C9A227'), outline=hexc('#4A3608'))
+DOMS_M = []
+fVal = font(17, it=True, wght=800)
+for _vt, _lo, _la in MAIN_DOM:
+    _vx, _vy = P(_lo, _la); _vw = dr.textlength(_vt, font=fVal)
+    _vb = None
+    for _r in (16, 30, 46, 64, 85, 110):
+        for _a in range(0, 360, 20):
+            _cx = _vx + _r * 1.3 * math.cos(math.radians(_a)); _cy = _vy + _r * math.sin(math.radians(_a))
+            _b0 = (_cx - _vw / 2 - 3, _cy - 11, _cx + _vw / 2 + 3, _cy + 11)
+            if any(inter(_b0, o) for o in boxes): continue
+            if any(_b0[0] - 4 < ax < _b0[2] + 4 and _b0[1] - 4 < ay < _b0[3] + 4 for ax, ay in anch.values()): continue
+            _vb = _b0; break
+        if _vb: break
+    boxes.append(_vb); DOMS_M.append((_vx, _vy, _vb, _vt))
 placed = placer(dr, main_keys, anch, boxes, (6, 6, W - 6, H - 6), fL, lambda b: cov(integ, b, W, H), (0, 24, 40, 60, 85, 115, 150, 190, 235, 285, 340))
+for _vx, _vy, _vb, _vt in DOMS_M:
+    _cx = min(max(_vx, _vb[0]), _vb[2]); _cy = min(max(_vy, _vb[1]), _vb[3])
+    dr.line((_vx, _vy, _cx, _cy), fill=hexc('#4A3608'), width=1)
+    etoile0(dr, _vx, _vy, 11)
+    dr.text(((_vb[0] + _vb[2]) / 2, (_vb[1] + _vb[3]) / 2), _vt, font=fVal, anchor='mm', fill=hexc('#2A1E04'), stroke_width=4, stroke_fill=hexc('#FFFDF5'))
 dessiner(dr, placed, anch, fL)
 dr.rectangle((fx0, fy0, fx1, fy1), outline=OR, width=2)
 t = 'voir l’encart'
@@ -330,11 +358,32 @@ im.paste(crop, (mx0, my0))
 dr.rectangle((mx0 - 1, my0 - 1, mx0 + cw, my0 + ch), outline=hexc('#8A7F6A'), width=1)
 anchE = {k: (anchR[k][0] - ex0 + mx0, anchR[k][1] - ey0 + my0) for k in in_enc}
 bE = [(ENC[0], ENC[1], ENC[2], ENC[1] + 58), (mx0, my0 + ch + 8, mx0 + 110, my0 + ch + 26)]
+# Pelassa : vignes de Barolo a Verduno (cave a Montà d'Alba) — notre Barolo, etoile doree et nom en gras
+def etoile(dr_, cx, cy, r=10):
+    pts = [(cx + r * (1 if k % 2 == 0 else .45) * math.cos(math.radians(-90 + 36 * k)), cy + r * (1 if k % 2 == 0 else .45) * math.sin(math.radians(-90 + 36 * k))) for k in range(10)]
+    dr_.polygon(pts, fill=hexc('#C9A227'), outline=hexc('#4A3608'))
+_px, _py = PR(7.93442, 44.83111); _px = _px - ex0 + mx0; _py = _py - ey0 + my0   # cave Pelassa, Casali Castellero, Montà (fiabilite 9)
+fPel = font(16, it=True, wght=800); _t = 'Pelassa'; _tw = dr.textlength(_t, font=fPel)
+_cands = [(_px - 14 - _tw, _py - 26), (_px - 14 - _tw, _py + 10), (_px + 12, _py + 10), (_px - _tw / 2, _py + 14), (_px - 14 - _tw, _py - 8)]
+_anch = [anchE[k] for k in anchE]
+_ok = None
+for _cx, _cy in _cands + [(_px - _tw / 2, _py - 32), (_px + 12, _py - 26)]:
+    _b = (_cx - 3, _cy - 1, _cx + _tw + 3, _cy + 19)
+    if _b[0] > mx0 + 2 and _b[2] < mx0 + cw - 2 and _b[1] > my0 + 2 and _b[3] < my0 + ch - 2 and not any(_b[0] - 4 < ax < _b[2] + 4 and _b[1] - 4 < ay < _b[3] + 4 for ax, ay in _anch) and not any(inter(_b, o) for o in bE):
+        _ok = _b; break
+_b = _ok or (_px + 12, _py + 10, _px + 18 + _tw, _py + 30)
+PEL = (_px, _py, _b, _t)
+bE.append(_b); bE.append((_px - 11, _py - 11, _px + 11, _py + 11))
 fLE = font(16, it=True, wght=600)
 placedE = placer(dr, in_enc, anchE, bE, (ENC[0] + 4, ENC[1] + 58, ENC[2] - 4, ENC[3] - 4), fLE,
                  lambda b: cov(integR, (b[0] - mx0 + ex0, b[1] - my0 + ey0, b[2] - mx0 + ex0, b[3] - my0 + ey0), WR, HR),
                  (0, 22, 36, 52, 70, 90, 115, 140, 170, 200, 235), sx=1.4)
 dessiner(dr, placedE, anchE, fLE, rep=7)
+_px, _py, _b, _t = PEL
+cx_ = min(max(_px, _b[0]), _b[2]); cy_ = min(max(_py, _b[1]), _b[3])
+dr.line((_px, _py, cx_, cy_), fill=hexc('#4A3608'), width=1)
+etoile(dr, _px, _py, 11)
+dr.text(((_b[0] + _b[2]) / 2, (_b[1] + _b[3]) / 2), _t, font=fPel, anchor='mm', fill=hexc('#2A1E04'), stroke_width=4, stroke_fill=hexc('#FFFDF5'))
 # echelle de l'encart
 sk = SR / 111.32; ex_, ey_ = mx0 + 10, my0 + ch + 14
 for i_ in range(2):
@@ -357,6 +406,10 @@ c = PAL[3] * 0.5 + TERRE * 0.5
 dr.rectangle((x0 + 40, yy - 9, x0 + 70, yy + 9), fill=tuple(int(v) for v in c))
 dr.text((x0 + 82, yy), 'DOC : aire teintée, sans nom', font=fl, anchor='lm', fill=INK)
 yy += 32
+etoile(dr, x0 + 55, yy, 11); dr.text((x0 + 82, yy), 'Nos domaines : Pelassa, Cantina Valpantena, Le Ragnaie,', font=font(16, wght=750), anchor='lm', fill=INK)
+yy += 24
+dr.text((x0 + 82, yy), 'Cantina dei Colli Morenici', font=font(16, wght=750), anchor='lm', fill=INK)
+yy += 30
 dr.text((x0 + 40, yy), f'{len([k for k in DOCG])} DOCG · {len([k for k in zones if k not in DOCG])} DOC (aires tracées par commune)', font=font(15, it=True), anchor='lm', fill=hexc('#6E6352'))
 
 # ---------- index des DOCG par region ----------
