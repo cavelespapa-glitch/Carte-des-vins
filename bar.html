@@ -452,6 +452,11 @@ body.is-dragging,body.is-dragging *{cursor:grabbing!important;user-select:none}
     </div>
   </form>
 </div>
+<dialog class="dlg" id="spiDlg" aria-labelledby="spiDlgT"><form method="dialog">
+  <h2 id="spiDlgT">Publier la carte des spiritueux</h2>
+  <p class="muted" id="spiDlgTxt"></p>
+  <div class="actions"><button class="btn" value="non">Annuler</button><button class="btn primary" value="oui">Publier maintenant</button></div>
+</form></dialog>
 <datalist id="dlFourn"></datalist><datalist id="dlMarque"></datalist><datalist id="dlCat"></datalist><datalist id="dlCont"></datalist><datalist id="dlGamme"></datalist><datalist id="dlAppel"></datalist>
 <div class="toast" id="toast" hidden></div>
 
@@ -752,12 +757,18 @@ function renderSpi(){
   $('#spiPub').disabled=!!jour||(!ok.length&&!spiPublie);
   $('#spiTxt').textContent=`${ok.length} référence${ok.length>1?'s':''} · `+(!spiPublie?'pas encore publiée':jour?'le site est à jour':'modifications non publiées')+(n?` · ${n} sans prix, non affichée${n>1?'s':''}`:'');
 }
-$('#spiPub').onclick=async()=>{
+// Confirmation dans la page (comme la carte des vins) : confirm() est bloqué par certains navigateurs
+let spiBusy=false;
+$('#spiPub').onclick=()=>{
   const n=surCarte().filter(p=>p.prix4!=null||p.prix6!=null).length;
-  if(!confirm(`Publier la carte des spiritueux (${n} références) ? Elle sera visible des clients tout de suite.`))return;
-  $('#spiPub').disabled=true;
-  await write(()=>sb.rpc('publier_spiritueux'),'Carte des spiritueux publiée');await lirePublie();
+  $('#spiDlgTxt').textContent=`${n} référence${n>1?'s seront visibles':' sera visible'} des clients tout de suite.`;
+  $('#spiDlg').returnValue='';$('#spiDlg').showModal();
 };
+$('#spiDlg').addEventListener('close',async()=>{
+  if($('#spiDlg').returnValue!=='oui'||spiBusy)return;
+  spiBusy=true;$('#spiPub').disabled=true;$('#spiTxt').textContent='Publication en cours…';
+  await write(()=>sb.rpc('publier_spiritueux'),'Carte des spiritueux publiée');spiBusy=false;await lirePublie();
+});
 
 /* ---------- export CSV ---------- */
 $('#exportBtn').onclick=()=>{
