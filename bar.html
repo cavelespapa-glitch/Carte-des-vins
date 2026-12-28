@@ -169,6 +169,9 @@ td input.cell.invalid{border-color:var(--bad);background:var(--bad-soft)}
 .drawer header{display:flex;align-items:flex-start;gap:12px}
 .drawer header h2{font-size:20px;margin-right:auto}
 .fgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.spibar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 16px;padding:12px 16px;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+.spibar[hidden]{display:none}.spibar>div{flex:1 1 240px;min-width:0}.spibar b{display:block}.spibar span{font-size:13px;color:var(--muted)}
+.duo{display:flex;gap:6px;justify-content:flex-end}.duo label{font-size:11px;color:var(--muted);white-space:nowrap}.duo .cell{width:58px}
 .fgrid .full{grid-column:1/-1}
 @media (max-width:440px){.fgrid{grid-template-columns:1fr}}
 label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);font-weight:500;min-width:0}
@@ -365,6 +368,12 @@ body.is-dragging,body.is-dragging *{cursor:grabbing!important;user-select:none}
   <div class="kpi static"><b id="kValeur">–</b><span>valeur du stock (achat HT)</span></div>
 </section>
 
+<section class="spibar" id="spiBar" aria-label="Carte des spiritueux" hidden>
+  <div><b>Carte des spiritueux</b><span id="spiTxt">Comparaison avec le site…</span></div>
+  <a class="btn" href="spiritueux.html?apercu=1" target="_blank" rel="noopener">Aperçu ↗</a>
+  <button class="btn primary" type="button" id="spiPub" disabled>Publier</button>
+</section>
+
 <div class="layout">
   <aside class="sections" aria-label="Rayons du bar">
     <h2>Rayons du bar</h2>
@@ -415,6 +424,16 @@ body.is-dragging,body.is-dragging *{cursor:grabbing!important;user-select:none}
       <label class="f">Doses / verres par unité<input id="d_portions" inputmode="numeric" placeholder="1 (ex. 17 doses de 4 cl dans 70 cl)"></label>
       <div class="calc" id="d_calc"></div>
     </div></fieldset>
+    <fieldset id="spiBox" hidden><legend>Carte des spiritueux (site)</legend><div class="fgrid">
+      <label class="f">Affichage<select id="d_visible"><option value="0">Caché aux clients</option><option value="1">Visible sur la carte</option></select></label>
+      <label class="f">Gamme<input id="d_gamme" list="dlGamme" autocomplete="off" maxlength="80" placeholder="titre sur la carte"></label>
+      <label class="f">Appellation<input id="d_appellation" list="dlAppel" autocomplete="off" maxlength="80" placeholder="ex. Bas-Armagnac"></label>
+      <label class="f">Degré (%)<input id="d_degre" inputmode="decimal" placeholder="ex. 47,5"></label>
+      <label class="f">Millésime<input id="d_millesime" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="ex. 1985"></label>
+      <label class="f">Âge<input id="d_age" autocomplete="off" maxlength="40" placeholder="ex. 12 ans d’âge"></label>
+      <label class="f">Prix 4 cl (€)<input id="d_prix4" inputmode="decimal" placeholder="facultatif"></label>
+      <label class="f">Prix 6 cl (€)<input id="d_prix6" inputmode="decimal" placeholder="facultatif"></label>
+    </div></fieldset>
     <fieldset><legend>Stock et notes</legend><div class="fgrid">
       <label class="f">Stock<input id="d_stock" inputmode="numeric" placeholder="facultatif"></label>
       <label class="f">Seuil d'alerte<input id="d_seuil" inputmode="numeric" placeholder="facultatif"></label>
@@ -433,7 +452,7 @@ body.is-dragging,body.is-dragging *{cursor:grabbing!important;user-select:none}
     </div>
   </form>
 </div>
-<datalist id="dlFourn"></datalist><datalist id="dlMarque"></datalist><datalist id="dlCat"></datalist><datalist id="dlCont"></datalist>
+<datalist id="dlFourn"></datalist><datalist id="dlMarque"></datalist><datalist id="dlCat"></datalist><datalist id="dlCont"></datalist><datalist id="dlGamme"></datalist><datalist id="dlAppel"></datalist>
 <div class="toast" id="toast" hidden></div>
 
 <script>
@@ -442,7 +461,8 @@ const $=s=>document.querySelector(s);
 const {sb,esc}=Cave;
 const eur=n=>n==null||isNaN(n)?'–':(Math.round(n*100)/100).toLocaleString('fr-FR',{minimumFractionDigits:Number.isInteger(n)?0:2,maximumFractionDigits:2});
 const parseNum=v=>{v=String(v??'').trim().replace(/\s/g,'').replace(',','.');if(v==='')return null;const n=Number(v);return isFinite(n)?n:NaN};
-const NUMF=['prixAchat','prixVente','portions','stock','seuil'];
+const SPI=['visible','gamme','appellation','degre','millesime','age','prix4','prix6']; // champs de migration-spiritueux.sql
+const NUMF=['prixAchat','prixVente','portions','stock','seuil','degre','prix4','prix6'];
 const B={produits:new Map(),sections:[]};
 let selSection='',pending=0,renderQueued=false,editingId=null,isNew=false,renamingSec=null,liveStarted=false;
 
@@ -451,7 +471,7 @@ const norm=p=>{const o={...p};for(const f of NUMF)if(f in o)o[f]=o[f]==null||o[f
 // Le mode commande (commande.js) lit Cave.state : on y place les produits du bar sous la même forme que les vins
 function syncCave(){
   Cave.state.sections=B.sections.map(s=>({...s}));
-  Cave.state.wines=new Map([...B.produits.values()].map(p=>[p.id,{id:p.id,section:p.section,ordre:p.ordre,actif:p.actif,producteur:p.marque||'',cuvee:p.nom||'',appellation:p.categorie||'',millesime:'',format:p.contenance||'',couleur:null,region:'',fournisseur:p.fournisseur||'',prixAchat:p.prixAchat}]));
+  Cave.state.wines=new Map([...B.produits.values()].map(p=>[p.id,{id:p.id,section:p.section,ordre:p.ordre,actif:p.actif,producteur:p.marque||'',cuvee:p.nom||'',appellation:p.categorie||'',millesime:p.millesime||'',format:p.contenance||'',couleur:null,region:'',fournisseur:p.fournisseur||'',prixAchat:p.prixAchat}]));
 }
 async function loadAll(){
   const [p,s]=await Promise.all([sb.from('bar_produits').select('*'),sb.from('bar_sections').select('*').order('ordre',{ascending:true})]);
@@ -484,10 +504,13 @@ async function write(fn,okMsg){
 async function reload(){try{await loadAll();queueRender()}catch(e){setStatus('error','Lecture impossible')}}
 
 /* ---------- aides ---------- */
+// Les champs spiritueux n'existent qu'après migration-spiritueux.sql : sans elle, le bar marche comme avant
+const hasSpi=()=>{for(const p of B.produits.values())return 'visible' in p;return false};
+const sansPrix=p=>p.prixVente==null&&p.prix4==null&&p.prix6==null;
 const sections=()=>B.sections;
 const isAlert=p=>p.stock!=null&&p.seuil!=null&&p.stock<=p.seuil;
 const coefOf=p=>p.prixVente*(p.portions||1)/(p.prixAchat*1.2);
-const nomP=p=>[p.marque,p.nom].filter(Boolean).join(' · ')||'—';
+const nomP=p=>[p.marque,p.nom,p.millesime||p.age].filter(Boolean).join(' · ')||'—';
 function sortedIn(sec){return [...B.produits.entries()].filter(([,p])=>p.section===sec).sort((a,b)=>(a[1].ordre??0)-(b[1].ordre??0)||nomP(a[1]).localeCompare(nomP(b[1]),'fr'))}
 function maxOrdre(sec){let m=0;for(const p of B.produits.values())if(p.section===sec&&(p.ordre??0)>m)m=p.ordre;return m}
 function localPatch(id,patch){const p=B.produits.get(id);if(p)B.produits.set(id,{...p,...patch});syncCave();queueRender()}
@@ -495,7 +518,7 @@ function localPatch(id,patch){const p=B.produits.get(id);if(p)B.produits.set(id,
 /* ---------- affichage ---------- */
 function queueRender(){const a=document.activeElement;if(a&&a.closest&&a.closest('#tbody')&&a.matches('input')){renderQueued=true;return}render()}
 document.addEventListener('focusout',()=>{if(renderQueued)setTimeout(()=>{const a=document.activeElement;if(!(a&&a.closest&&a.closest('#tbody')&&a.matches('input'))){renderQueued=false;render()}},0)});
-function render(){renderKpis();renderSections();renderFilters();renderPills();renderTable()}
+function render(){renderSpi();renderKpis();renderSections();renderFilters();renderPills();renderTable()}
 function renderKpis(){
   const all=[...B.produits.values()],on=all.filter(p=>p.actif);
   $('#kActifs').textContent=on.length;$('#kInactifs').textContent=all.length-on.length;$('#kFourn').textContent=all.filter(p=>!p.fournisseur).length;
@@ -522,8 +545,8 @@ function renderSections(){
   $('#secList').innerHTML=h;
   const ri=$('#renInput');if(ri){ri.focus();ri.select()}
 }
-const PILLS=[['all','Tout'],['on','Actifs'],['off','Inactifs'],['noprix','Sans prix de vente'],['nofourn','Sans fournisseur'],['alert','Alerte stock']];
-const stTest={all:()=>true,on:p=>p.actif,off:p=>!p.actif,noprix:p=>p.prixVente==null,nofourn:p=>!p.fournisseur,alert:p=>isAlert(p)};
+const PILLS=[['all','Tout'],['on','Actifs'],['off','Inactifs'],['carte','Carte spiritueux'],['noprix','Sans prix de vente'],['nofourn','Sans fournisseur'],['alert','Alerte stock']];
+const stTest={all:()=>true,on:p=>p.actif,off:p=>!p.actif,noprix:sansPrix,carte:p=>!!p.visible,nofourn:p=>!p.fournisseur,alert:p=>isAlert(p)};
 function setSt(v){const cur=$('#fStatut').value;$('#fStatut').value=(v===cur&&v!=='all')?'all':v;renderPills();renderTable()}
 function renderPills(){
   const st=$('#fStatut').value,all=[...B.produits.values()];
@@ -541,12 +564,12 @@ let fournExt=[];
 function renderFilters(){
   fillSelect($('#fFourn'),uniq('fournisseur'),'Tous les fournisseurs');fillSelect($('#fCat'),uniq('categorie'),'Toutes les catégories');
   const dl=(id,vals)=>{$(id).innerHTML=vals.map(v=>`<option value="${esc(v)}">`).join('')};
-  dl('#dlFourn',[...new Set([...uniq('fournisseur'),...fournExt])].sort((a,b)=>a.localeCompare(b,'fr')));dl('#dlMarque',uniq('marque'));dl('#dlCat',uniq('categorie'));dl('#dlCont',uniq('contenance'));
+  dl('#dlFourn',[...new Set([...uniq('fournisseur'),...fournExt])].sort((a,b)=>a.localeCompare(b,'fr')));dl('#dlMarque',uniq('marque'));dl('#dlCat',uniq('categorie'));dl('#dlCont',uniq('contenance'));dl('#dlGamme',uniq('gamme'));dl('#dlAppel',uniq('appellation'));
 }
 function matches(p){
   const st=$('#fStatut').value,fo=$('#fFourn').value,ca=$('#fCat').value,q=$('#q').value.trim().toLowerCase();
   if(stTest[st]&&!stTest[st](p))return false;if(fo&&p.fournisseur!==fo)return false;if(ca&&p.categorie!==ca)return false;
-  if(q){const hay=[p.marque,p.nom,p.categorie,p.contenance,p.fournisseur,p.note].join(' ').toLowerCase();if(!q.split(/\s+/).every(t=>hay.includes(t)))return false}
+  if(q){const hay=[p.marque,p.nom,p.categorie,p.contenance,p.fournisseur,p.note,p.gamme,p.appellation,p.millesime,p.age].join(' ').toLowerCase();if(!q.split(/\s+/).every(t=>hay.includes(t)))return false}
   return true;
 }
 function cellInput(id,f,val){const v=val==null?'':String(val).replace('.',',');
@@ -571,12 +594,12 @@ function renderTable(){
       const coef=p.prixAchat&&p.prixVente?` <span class="marge">×${coefOf(p).toLocaleString('fr-FR',{maximumFractionDigits:1})}</span>`:'';
       h+=`<tr class="wine${p.actif?'':' off'}${isAlert(p)?' stock-low':''}" data-row="${esc(id)}">
         <td class="tg">${byF?'':`<button class="grip" type="button" data-grip="${esc(id)}" title="Glisser pour changer l’ordre (ou flèches ↑ ↓ du clavier)" aria-label="Déplacer ${esc(nomP(p))}">⠿</button>`}<label class="switch"><input type="checkbox" data-toggle="${esc(id)}" ${p.actif?'checked':''} aria-label="Actif"><span></span></label></td>
-        <td class="vin"><div><span class="prod">${esc(p.marque||'—')}</span>${p.nom?` · ${esc(p.nom)}`:''}${p.contenance?`<span class="chip">${esc(p.contenance)}</span>`:''}${p.note?`<span class="notedot" title="${esc(p.note)}">●</span>`:''}</div></td>
+        <td class="vin"><div><span class="prod">${esc(p.marque||'—')}</span>${p.nom?` · ${esc(p.nom)}`:''}${p.millesime||p.age?` · ${esc(p.millesime||p.age)}`:''}${p.contenance?`<span class="chip">${esc(p.contenance)}</span>`:''}${p.note?`<span class="notedot" title="${esc(p.note)}">●</span>`:''}</div></td>
         <td class="app reg">${esc(p.categorie||'')}</td>
         <td class="r" data-l="Stock">${cellInput(id,'stock',p.stock)}</td>
         <td class="r" data-l="Seuil">${cellInput(id,'seuil',p.seuil)}</td>
         <td class="r" data-l="Achat HT">${cellInput(id,'prixAchat',p.prixAchat)}</td>
-        <td class="r" data-l="Vente">${cellInput(id,'prixVente',p.prixVente)}${coef}</td>
+        <td class="r" data-l="Vente">${p.visible||p.prix4!=null||p.prix6!=null?`<span class="duo"><label>4 cl ${cellInput(id,'prix4',p.prix4)}</label><label>6 cl ${cellInput(id,'prix6',p.prix6)}</label></span>`:cellInput(id,'prixVente',p.prixVente)+coef}</td>
         <td class="fourn" data-l="Fournisseur"><input class="cell txt" data-id="${esc(id)}" data-f="fournisseur" value="${esc(p.fournisseur||'')}" list="dlFourn" aria-label="Fournisseur" placeholder="– à compléter" autocomplete="off"></td>
         <td class="r act"><div class="rowtools"><button class="btn ghost" type="button" data-edit="${esc(id)}">Fiche</button></div></td></tr>`;
     }
@@ -669,12 +692,14 @@ $('#addSecForm').addEventListener('submit',e=>{
 ['#q','#fFourn','#fCat','#fGroup'].forEach(s=>$(s).addEventListener('input',()=>{renderPills();renderTable()}));
 
 /* ---------- fiche produit ---------- */
-const F=['marque','nom','categorie','contenance','section','actif','fournisseur','prixAchat','prixVente','portions','stock','seuil','note'];
+const F=['marque','nom','categorie','contenance','section','actif','fournisseur','prixAchat','prixVente','portions','stock','seuil','note',...SPI];
+const champs=()=>hasSpi()?F:F.filter(f=>!SPI.includes(f));
 function openDrawer(id){
   editingId=id;isNew=!id;
   const p=id?B.produits.get(id):{actif:true,section:selSection||(sections()[0]||{}).id};
   $('#d_section').innerHTML=sections().map(s=>`<option value="${esc(s.id)}">${esc(s.nom)}</option>`).join('');
-  for(const f of F){const el=$('#d_'+f);let v=p[f];if(f==='actif')v=p.actif?'1':'0';else if(NUMF.includes(f))v=v==null?'':String(v).replace('.',',');el.value=v??''}
+  $('#spiBox').hidden=!hasSpi();
+  for(const f of champs()){const el=$('#d_'+f);let v=p[f];if(f==='actif'||f==='visible')v=p[f]?'1':'0';else if(NUMF.includes(f))v=v==null?'':String(v).replace('.',',');el.value=v??''}
   $('#dTitle').textContent=isNew?'Nouveau produit':'Fiche produit';
   $('#dDel').hidden=isNew;$('#dConfirm').hidden=true;updCalc();$('#scrim').hidden=false;setTimeout(()=>$('#d_marque').focus(),30);
   drawerSnap=readForm(); // état de la fiche à l'ouverture : seuls les champs modifiés seront envoyés (audit)
@@ -688,14 +713,16 @@ function updCalc(){
 $('#dClose').onclick=closeDrawer;$('#dCancel').onclick=closeDrawer;
 $('#scrim').addEventListener('mousedown',e=>{if(e.target.id==='scrim')closeDrawer()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#scrim').hidden)closeDrawer()});
-function readForm(){const o={};for(const f of F){const v=$('#d_'+f).value;if(f==='actif')o.actif=v==='1';else if(NUMF.includes(f))o[f]=parseNum(v);else o[f]=v.trim()}return o}
+function readForm(){const o={};for(const f of champs()){const v=$('#d_'+f).value;if(f==='actif'||f==='visible')o[f]=v==='1';else if(NUMF.includes(f))o[f]=parseNum(v);else o[f]=v.trim()}return o}
 let drawerSnap={},drawerBusy=false;
 $('#drawer').addEventListener('submit',async e=>{
   e.preventDefault();if(drawerBusy)return; // verrou : un double clic ne crée pas deux fiches (audit)
   drawerBusy=true;const btn=e.submitter||$('#drawer [type=submit]');if(btn)btn.disabled=true;
   try{const o=readForm();
   if(!o.marque&&!o.nom){toast('Renseignez au moins la marque ou le produit.');$('#d_marque').focus();return}
-  for(const f of NUMF)if(Number.isNaN(o[f])||(o[f]!=null&&o[f]<0)){toast('Vérifiez les nombres : un prix s’écrit 24 ou 24,50.');$('#d_'+f).focus();return}
+  for(const f of NUMF.filter(f=>f in o))if(Number.isNaN(o[f])||(o[f]!=null&&o[f]<0)){toast('Vérifiez les nombres : un prix s’écrit 24 ou 24,50.');$('#d_'+f).focus();return}
+  if(o.millesime&&!/^\d{4}$/.test(o.millesime)){toast('Le millésime s’écrit sur 4 chiffres, par exemple 1985.');$('#d_millesime').focus();return}
+  if(o.visible&&(!o.gamme||(o.prix4==null&&o.prix6==null))){toast('Pour l’afficher sur la carte, indiquez la gamme et au moins un prix (4 ou 6 cl).');$(o.gamme?'#d_prix4':'#d_gamme').focus();return}
   for(const f of ['stock','seuil','portions'])if(o[f]!=null)o[f]=Math.round(o[f]);
   if(isNew){o.ordre=maxOrdre(o.section)+10;if(await write(()=>sb.from('bar_produits').insert(o),'Produit ajouté')){closeDrawer();reload()}}
   else{const id=editingId;const prev=B.produits.get(id);if(prev&&prev.section!==o.section)o.ordre=maxOrdre(o.section)+10;
@@ -710,12 +737,34 @@ $('#dDelNo').onclick=()=>{$('#dConfirm').hidden=true};
 $('#dDelYes').onclick=async()=>{const id=editingId;if(await write(()=>sb.from('bar_produits').delete().eq('id',id),'Produit supprimé')){B.produits.delete(id);syncCave();closeDrawer();render()}};
 $('#addBtn').onclick=()=>openDrawer(null);
 
+/* ---------- carte des spiritueux : comparaison avec le site et publication ---------- */
+let spiPublie,spiT;
+const VUE=['id','ordre','marque','nom','categorie','gamme','appellation','millesime','age','degre','prix4','prix6'];
+const vue=l=>JSON.stringify(l.map(p=>VUE.map(k=>p[k]==null?null:p[k])).sort((a,b)=>a[1]-b[1]||(a[0]<b[0]?-1:1)));
+const surCarte=()=>[...B.produits.values()].filter(p=>p.actif&&p.visible);
+async function lirePublie(){const r=await sb.from('spiritueux_publications').select('id,donnees,publie_le').order('id',{ascending:false}).limit(1);
+  spiPublie=r.error?undefined:(r.data[0]||null);renderSpi()}
+function renderSpi(){
+  const box=$('#spiBar');box.hidden=!hasSpi();if(box.hidden)return;
+  if(spiPublie===undefined){if(!spiT)spiT=lirePublie();return}
+  const l=surCarte(),ok=l.filter(p=>p.prix4!=null||p.prix6!=null),n=l.length-ok.length;
+  const jour=spiPublie&&vue(ok)===vue(spiPublie.donnees.produits||[]);
+  $('#spiPub').disabled=!!jour||(!ok.length&&!spiPublie);
+  $('#spiTxt').textContent=`${ok.length} référence${ok.length>1?'s':''} · `+(!spiPublie?'pas encore publiée':jour?'le site est à jour':'modifications non publiées')+(n?` · ${n} sans prix, non affichée${n>1?'s':''}`:'');
+}
+$('#spiPub').onclick=async()=>{
+  const n=surCarte().filter(p=>p.prix4!=null||p.prix6!=null).length;
+  if(!confirm(`Publier la carte des spiritueux (${n} références) ? Elle sera visible des clients tout de suite.`))return;
+  $('#spiPub').disabled=true;
+  await write(()=>sb.rpc('publier_spiritueux'),'Carte des spiritueux publiée');await lirePublie();
+};
+
 /* ---------- export CSV ---------- */
 $('#exportBtn').onclick=()=>{
-  const head=['Actif','Rayon','Marque','Produit','Catégorie','Contenance','Fournisseur',"Prix d'achat HT (€)",'Prix de vente TTC (€)','Doses par unité','Stock',"Seuil d'alerte",'Note'];
+  const head=['Actif','Rayon','Marque','Produit','Catégorie','Contenance','Fournisseur',"Prix d'achat HT (€)",'Prix de vente TTC (€)','Doses par unité','Stock',"Seuil d'alerte",'Note','Visible sur la carte','Gamme','Appellation','Millésime','Âge','Degré','Prix 4 cl (€)','Prix 6 cl (€)'];
   const q=v=>{v=v==null?'':String(v);return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};const n=v=>v==null?'':String(v).replace('.',',');
   const lines=[head.join(';')];
-  for(const s of sections())for(const [,p] of sortedIn(s.id))lines.push([p.actif?'Oui':'Non',s.nom,p.marque,p.nom,p.categorie,p.contenance,p.fournisseur,n(p.prixAchat),n(p.prixVente),n(p.portions),n(p.stock),n(p.seuil),p.note].map(q).join(';'));
+  for(const s of sections())for(const [,p] of sortedIn(s.id))lines.push([p.actif?'Oui':'Non',s.nom,p.marque,p.nom,p.categorie,p.contenance,p.fournisseur,n(p.prixAchat),n(p.prixVente),n(p.portions),n(p.stock),n(p.seuil),p.note,p.visible?'Oui':'Non',p.gamme,p.appellation,p.millesime,p.age,n(p.degre),n(p.prix4),n(p.prix6)].map(q).join(';'));
   const url=URL.createObjectURL(new Blob(['﻿'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}));
   const a=document.createElement('a');a.href=url;a.download=`Cave Les Papa - Bar ${new Date().toISOString().slice(0,10)}.csv`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 };
@@ -748,6 +797,6 @@ async function start(){
 })();
 })();
 </script>
-<script src="commande.js?v=12"></script>
+<script src="commande.js?v=13"></script>
 </body>
 </html>

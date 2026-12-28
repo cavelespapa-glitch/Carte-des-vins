@@ -10,7 +10,7 @@
   const K = Object.assign({ cote: 'cave', titre: 'Cave', table: 'commandes', cle: 'papa.cmd.', sujet: 'Commande Les Papa', horsListe: 'hors carte', seulActifs: 'Sur la carte seulement', recherche: 'Rechercher un vin, un producteur…', rien: 'Aucun vin trouvé.' }, window.CMD_CONF || {});
   // L'autre back office : ses commandes chez un fournisseur commun partent dans le même mail (bar d'abord, puis cave)
   const AUTRE = K.cote === 'bar' ? { cote: 'cave', titre: 'Cave', produits: 'vins', table: 'commandes' } : { cote: 'bar', titre: 'Bar', produits: 'bar_produits', table: 'bar_commandes' };
-  const fromBar = p => ({ id: p.id, section: p.section, ordre: p.ordre, actif: p.actif, producteur: p.marque || '', cuvee: p.nom || '', appellation: p.categorie || '', millesime: '', format: p.contenance || '', couleur: null, fournisseur: p.fournisseur || '', prixAchat: p.prixAchat == null ? null : Number(p.prixAchat) });
+  const fromBar = p => ({ id: p.id, section: p.section, ordre: p.ordre, actif: p.actif, producteur: p.marque || '', cuvee: p.nom || '', appellation: p.categorie || '', millesime: p.millesime || p.age || '', format: p.contenance || '', couleur: null, fournisseur: p.fournisseur || '', prixAchat: p.prixAchat == null ? null : Number(p.prixAchat) });
   const fromVin = w => ({ ...w, prixAchat: w.prixAchat == null ? null : Number(w.prixAchat) });
   const LS = k => K.cle + k;
   const ls = {

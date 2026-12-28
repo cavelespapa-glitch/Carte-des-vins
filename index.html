@@ -46,7 +46,7 @@
 </head>
 <body>
 <div class="apercu" id="apercuBar" hidden><b>Aperçu du brouillon</b><span id="apercuTxt">Cette version n'est pas visible des clients tant qu'elle n'est pas publiée depuis le back office.</span></div>
-<div class="tools"><a id="adminBtn" href="admin.html" hidden>Back office</a><button type="button" id="printBtn">Imprimer / PDF</button></div>
+<div class="tools"><a id="spiBtn" href="spiritueux.html" hidden>Spiritueux</a><a id="adminBtn" href="admin.html" hidden>Back office</a><button type="button" id="printBtn">Imprimer / PDF</button></div>
 <main class="paper"><div id="carte" class="carte"><p class="msg">Chargement de la carte…</p></div></main>
 <dialog class="carte-dlg" id="carteDlg" aria-labelledby="carteDlgT">
   <div class="cd-bar"><b id="carteDlgT">Carte</b><button type="button" id="carteZoom">Zoom</button><button type="button" id="carteFermer" aria-label="Fermer la carte">Fermer ×</button></div>
@@ -73,6 +73,9 @@
   const majAdmin=session=>{adminBtn.hidden=!session};
   Cave.sb.auth.getSession().then(({data})=>majAdmin(data&&data.session)).catch(()=>{});
   Cave.sb.auth.onAuthStateChange((_e,session)=>majAdmin(session));
+
+  /* Bouton « Spiritueux » : visible seulement quand une carte des spiritueux est publiée */
+  Cave.sb.from('spiritueux_publications').select('id').limit(1).then(({data})=>{document.getElementById('spiBtn').hidden=!(data&&data.length)},()=>{});
 
   let carte=null;
   const render=()=>{el.innerHTML=Cave.carteHTML(carte,opt);document.dispatchEvent(new CustomEvent('cave:carte',{detail:carte}))};

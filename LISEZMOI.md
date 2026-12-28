@@ -29,6 +29,9 @@ Faites les étapes 1 et 2 à la suite : entre les deux, l'ancienne carte publiqu
 | `supabase/migration-v3.sql` | Mise à jour V3 (à exécuter une fois, après les deux précédents) |
 | `supabase/migration-bar.sql` | Tables du bar (bar_sections, bar_produits, bar_commandes), à exécuter après la V3 |
 | `supabase/migration-paniers.sql` | Paniers de commande partagés entre appareils, à exécuter après migration-bar.sql |
+| `spiritueux.html` | Carte publique des spiritueux (armagnacs au verre), alimentée par le bouton **Publier** du back office bar ; aperçu : `spiritueux.html?apercu=1` |
+| `supabase/migration-spiritueux.sql` | Champs spiritueux du bar et table `spiritueux_publications`, à exécuter après migration-bar.sql (et après schema.sql lors d'une restauration) |
+| `supabase/donnees-armagnacs.sql` | Les 76 premiers armagnacs de la carte, à exécuter une fois après migration-spiritueux.sql |
 | `supabase/migration-accords.sql` | Table privée `accords_plats` + plats validés ajoutés à la carte publiée (fonction `_carte_brouillon`) + propositions de départ (non validées). À exécuter une fois, après les autres migrations |
 | `outils/verifier.mjs`, `QUALITE.md` | Vérification automatique avant mise en ligne et registre qualité |
 

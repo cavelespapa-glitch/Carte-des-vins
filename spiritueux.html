@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://wwdtusyvtjeggwsdlbyf.supabase.co wss://wwdtusyvtjeggwsdlbyf.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'; img-src 'self' data:">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Les spiritueux — Cave Les Papa</title>
+<meta name="description" content="La carte des spiritueux des Papa : armagnacs du Sud-Ouest servis au verre.">
+<meta name="theme-color" content="#111111">
+<link rel="icon" type="image/png" href="logo-papa.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,400&family=Montserrat:wght@300;400;500&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#F5EFE4;--soft:#b3aa9c;--acc:#E5B200;--rule:rgba(245,239,228,.18)}
+*{box-sizing:border-box;min-width:0}
+html{background:#111;scroll-padding-top:64px;scroll-behavior:smooth}
+body{margin:0;background:#111;color:var(--ink);font:15px/1.45 "Montserrat",system-ui,sans-serif;overflow-x:clip}
+main{max-width:820px;margin:0 auto;padding:28px 20px 56px}
+h1,h2{font-family:"Fraunces",Georgia,serif;font-weight:500;color:var(--acc);text-align:center;margin:0}
+h2{font-size:28px;line-height:1.15}
+.pr{text-align:right;font-weight:500;font-variant-numeric:tabular-nums lining-nums;white-space:nowrap}
+.sub{text-align:center;color:var(--soft);font-size:14px;margin:4px 0 16px}
+section{margin-top:48px}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+.bar{background:var(--acc);color:#111;font-size:14px;padding:10px 20px;text-align:center}
+.cv{text-align:center}.cv img{display:block;width:92px;height:auto;margin:0 auto 16px}
+.cv h1{font-size:clamp(40px,10vw,60px);line-height:1.02}
+.cv p{margin:10px 0 0;font-weight:300;color:var(--soft)}
+nav{position:sticky;top:0;z-index:2;background:#111;display:flex;gap:8px;overflow-x:auto;padding:10px 0;margin-top:20px;scrollbar-width:none}
+nav a{flex:none;color:var(--acc);text-decoration:none;border:1px solid rgba(229,178,0,.5);border-radius:99px;padding:11px 15px;font-size:14px;line-height:1.4}
+nav a:first-child{margin-left:auto}nav a:last-child{margin-right:auto}
+@media(min-width:641px){nav{flex-wrap:wrap;justify-content:center}nav a:first-child{margin-left:0}nav a:last-child{margin-right:0}}
+@media(min-width:960px){nav{margin-inline:-60px}}
+.an{border:1px solid var(--acc);border-radius:4px;padding:22px 20px;margin-top:22px;text-align:center;background:radial-gradient(120% 90% at 50% 0%,rgba(229,178,0,.13),transparent 70%)}
+.an label{display:block;font:500 22px/1.2 "Fraunces",Georgia,serif;color:var(--acc)}
+.an input{margin-top:14px;width:150px;height:54px;text-align:center;font:500 26px "Fraunces",Georgia,serif;color:var(--ink);background:#1b1a18;border:1px solid rgba(229,178,0,.5);border-radius:4px}
+.an input::placeholder{color:#8d8579}
+.an output{display:block;margin-top:14px;min-height:1.5em}
+.an output p{margin:6px 0}.an output b{color:var(--acc);font-weight:500}
+.dec{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:48px;align-items:start}
+@media(max-width:640px){.dec{grid-template-columns:minmax(0,1fr)}}
+table{width:100%;border-collapse:collapse;margin-top:22px}
+caption{text-align:left;font-weight:500;color:var(--acc);padding-bottom:4px}
+th{font-weight:400;font-size:13px;color:var(--soft);text-align:right;border-bottom:1px solid var(--rule);padding:4px 0}
+th:first-child{text-align:left}
+td{padding:7px 0;border-bottom:1px dotted var(--rule)}
+td.y{font:500 18px "Fraunces",Georgia,serif}td.d{text-align:right;color:var(--soft);font-size:14px}
+tr.on td{background:rgba(229,178,0,.16)}
+ul{list-style:none;margin:14px 0 0;padding:0}
+li{display:grid;grid-template-columns:minmax(0,1fr) 3em 5em;gap:0 10px;align-items:baseline;padding:10px 0;border-bottom:1px dotted var(--rule)}
+li b{font-weight:500}li i{font-family:"Fraunces",Georgia,serif;font-size:1.05em}
+li small{display:block;font-size:13px;color:var(--soft)}li .cl{text-align:right;color:var(--soft);font-size:14px}
+li em{color:var(--acc);font-style:normal}
+footer{margin-top:48px;padding-top:16px;border-top:1px solid var(--rule);text-align:center;font-size:13px;color:var(--soft)}
+footer p{margin:4px 0}
+[hidden]{display:none!important}
+.haut{display:flex;justify-content:flex-start;margin-bottom:12px}.haut a{color:var(--acc);text-decoration:none;border:1px solid rgba(229,178,0,.5);border-radius:99px;padding:10px 15px;font-size:14px}
+.msg{text-align:center;color:var(--soft);margin-top:40px}.msg a{color:var(--acc)}
+@media print{:root{color-scheme:light;--ink:#111;--soft:#5e5850;--acc:#8A6C00;--rule:#d8cfbf}html,body{background:#fff}nav,.haut,.an,.bar{display:none!important}.dec{grid-template-columns:repeat(2,minmax(0,1fr))}table,li{break-inside:avoid}td{padding:3px 0}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" integrity="sha384-GFr3yTh5lJznCbZfpTtXnwboFsxqtTQoeTZCRHhE0579KrRmlCzen5AA8ohaB5ug" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script src="config.js?v=6"></script>
+<script src="common.js?v=37"></script>
+</head>
+<body>
+<div class="bar" id="apercuBar" hidden>Aperçu du brouillon : cette version n’est pas visible des clients.</div>
+<main>
+<div class="haut"><a href="./">← Carte des vins</a></div>
+<header class="cv"><img src="logo-papa.png" alt="Les Papa" width="285" height="420"><h1>Les spiritueux</h1><p>Servis au verre, à savourer sans se presser</p></header>
+<nav id="nav" aria-label="Gammes" hidden></nav>
+<div id="carte"><p class="msg">Chargement de la carte…</p></div>
+<footer><p>Tarif sur table, droit de service inclus.</p><p>L’abus d’alcool est dangereux pour la santé, à consommer avec modération.</p></footer>
+</main>
+<script>
+(function(){
+  const $=i=>document.getElementById(i),esc=Cave.esc,el=$('carte');
+  const apercu=new URLSearchParams(location.search).get('apercu')==='1';
+  const fail=m=>{el.innerHTML=`<p class="msg">${m}</p>`;$('nav').hidden=true};
+  const RESERVE='Aperçu réservé au sommelier : connectez-vous d’abord au <a href="bar.html">back office bar</a>.';
+  if(!Cave.configured||!Cave.sb){fail('Site non configuré.');return}
+  const eur=n=>n==null?'–':Number(n).toFixed(2).replace('.',',')+' €';
+  const deg=n=>n==null?'':String(Number(n)).replace('.',',')+' %';
+  const annee=p=>/^\d{4}$/.test(p.millesime||'')?+p.millesime:null;
+  const ligne=p=>{const px=[[4,p.prix4],[6,p.prix6]].filter(x=>x[1]!=null);
+    const sous=[p.appellation,p.age,deg(p.degre)].filter(Boolean).map(esc).join(' · ');
+    return `<li><div><b>${esc(p.marque||p.nom||'')}</b>${p.marque&&p.nom?` <i>${esc(p.nom)}</i>`:''}${p.millesime?` <b>${esc(p.millesime)}</b>`:''}${sous?`<small>${sous}</small>`:''}</div><span class="cl">${px.map(x=>x[0]+' cl').join('<br>')}</span><span class="pr">${px.map(x=>eur(x[1])).join('<br>')}</span></li>`};
+  // Une même maison déclinée en nombreuses années : tableaux par décennie
+  const enTable=l=>{const m={};l.forEach(p=>{if(annee(p)&&!p.nom)(m[p.marque]||=[]).push(p)});return Object.values(m).filter(x=>x.length>=8).flat()};
+  const tables=l=>{const d={};l.forEach(p=>{const k=Math.floor(annee(p)/10)*10;(d[k]||=[]).push(p)});
+    // Une décennie presque vide rejoint sa voisine (2010 et 2011 avec les années 2000)
+    for(const k of Object.keys(d).map(Number).sort((a,b)=>b-a)){const v=d[k-10]?k-10:d[k+10]?k+10:0;if(d[k].length<4&&v){d[v].push(...d[k]);delete d[k]}}
+    return `<div class="dec">${Object.keys(d).sort((a,b)=>b-a).map(k=>{const r=d[k].sort((a,b)=>annee(b)-annee(a)),de=annee(r[r.length-1]),au=annee(r[0]);
+      return `<table><caption>${de===au?de:de+' à '+au}</caption><thead><tr><th scope="col">Année</th><th scope="col">Degré</th><th scope="col">4 cl</th><th scope="col">6 cl</th></tr></thead><tbody>${r.map(p=>`<tr data-an="${annee(p)}"><td class="y">${annee(p)}</td><td class="d">${deg(p.degre)}</td><td class="pr">${eur(p.prix4)}</td><td class="pr">${eur(p.prix6)}</td></tr>`).join('')}</tbody></table>`}).join('')}</div>`};
+  let produits=[];
+  const VIDE='Tapez une année de naissance, de mariage, de rencontre…';
+  function chercher(){
+    document.querySelectorAll('tr.on').forEach(t=>t.classList.remove('on'));
+    const v=$('annee').value.trim(),res=$('res');if(!/^\d{4}$/.test(v)){res.textContent=VIDE;return}
+    document.querySelectorAll(`tr[data-an="${v}"]`).forEach(t=>t.classList.add('on'));
+    res.innerHTML=produits.filter(p=>p.millesime===v).map(p=>`<p>${[[p.marque,v].filter(Boolean).join(' '),p.nom,deg(p.degre)].filter(Boolean).map(esc).join(', ')}<br>${[[4,p.prix4],[6,p.prix6]].filter(x=>x[1]!=null).map(x=>`<b>${x[0]} cl ${eur(x[1])}</b>`).join(' &nbsp; ')}</p>`).join('')||`<p>Nous n’avons pas de ${v}. Demandez conseil au sommelier.</p>`;
+  }
+  function render(d){
+    const avant=$('annee')?$('annee').value:'';
+    produits=(d&&d.produits||[]).slice().sort((a,b)=>(a.ordre??0)-(b.ordre??0));
+    if(!produits.length){fail('La carte des spiritueux est en cours de préparation.');return}
+    const g=new Map();for(const p of produits){const k=p.gamme||p.categorie||'Autres';if(!g.has(k))g.set(k,[]);g.get(k).push(p)}
+    let cherche=false;const noms=[...g.keys()];
+    el.innerHTML=noms.map((k,i)=>{const l=g.get(k),t=enTable(l),reste=l.filter(p=>!t.includes(p));let h=`<section id="g${i}"><h2>${esc(k)}</h2>`;
+      if(t.length){if(!cherche){cherche=true;h+=`<div class="an"><label for="annee">Quelle est votre année ?</label><input id="annee" inputmode="numeric" maxlength="4" placeholder="1985" autocomplete="off"><output id="res" for="annee">${VIDE}</output></div>`}h+=tables(t)}
+      return h+(reste.length?`<ul>${reste.map(ligne).join('')}</ul>`:'')+'</section>'}).join('');
+    // Titres courts dans la barre (sans l'article), et défilement qui s'arrête sous la barre quelle que soit sa hauteur
+    const court=k=>k.replace(/^(les|le|la|nos)\s+|^l[’']/i,'').replace(/^./,c=>c.toUpperCase());
+    $('nav').innerHTML=noms.map((k,i)=>`<a href="#g${i}">${esc(court(k))}</a>`).join('');$('nav').hidden=noms.length<2;
+    onresize=()=>{document.documentElement.style.scrollPaddingTop=$('nav').offsetHeight+12+'px'};onresize();
+    if($('annee')){$('annee').value=avant;$('annee').addEventListener('input',chercher);if(avant)chercher()}
+  }
+  if(apercu){
+    document.title='Aperçu — '+document.title;$('apercuBar').hidden=false;
+    Cave.sb.auth.getSession().then(async({data})=>{if(!data||!data.session){fail(RESERVE);return}
+      const r=await Cave.sb.rpc('apercu_spiritueux');r.error?fail(RESERVE):render(r.data)}).catch(()=>fail(RESERVE));
+    return;
+  }
+  Cave.sb.from('spiritueux_publications').select('donnees').order('id',{ascending:false}).limit(1).then(r=>{if(r.error)throw r.error;render(r.data[0]&&r.data[0].donnees)})
+    .catch(()=>fail('La carte ne peut pas être chargée pour le moment. Réessayez dans un instant.'));
+})();
+</script>
+</body>
+</html>
